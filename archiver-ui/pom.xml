@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>ua.kpi.archiver</groupId>
+        <artifactId>archiver</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>archiver-ui</artifactId>
+    <name>Archiver UI</name>
+    <description>Графічний інтерфейс на JavaFX (FXML + контролери)</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>ua.kpi.archiver</groupId>
+            <artifactId>archiver-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ua.kpi.archiver</groupId>
+            <artifactId>archiver-p2p</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>ua.kpi.archiver.ui.ArchiverApp</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
