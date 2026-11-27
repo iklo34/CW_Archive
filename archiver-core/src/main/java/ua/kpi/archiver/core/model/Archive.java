@@ -1,5 +1,7 @@
 package ua.kpi.archiver.core.model;
 
+import ua.kpi.archiver.core.visitor.ArchiveVisitor;
+
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -118,6 +120,11 @@ public class Archive {
     /** Записи верхнього рівня архіву. */
     public List<ArchiveEntry> getEntries() {
         return root.getChildren();
+    }
+
+    /** Обходить усе дерево записів відвідувачем. */
+    public void accept(ArchiveVisitor visitor) {
+        root.accept(visitor);
     }
 
     @Override

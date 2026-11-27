@@ -1,5 +1,7 @@
 package ua.kpi.archiver.core.model;
 
+import ua.kpi.archiver.core.visitor.ArchiveVisitor;
+
 import java.time.LocalDateTime;
 import java.util.Locale;
 
@@ -20,6 +22,11 @@ public final class FileEntry extends ArchiveEntry {
     @Override
     public boolean isDirectory() {
         return false;
+    }
+
+    @Override
+    public void accept(ArchiveVisitor visitor) {
+        visitor.visitFile(this);
     }
 
     /** CRC-32 з заголовка архіву або {@link #NO_CRC}. */

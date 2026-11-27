@@ -1,5 +1,7 @@
 package ua.kpi.archiver.core.model;
 
+import ua.kpi.archiver.core.visitor.ArchiveVisitor;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,6 +25,14 @@ public final class FolderEntry extends ArchiveEntry {
     @Override
     public boolean isDirectory() {
         return true;
+    }
+
+    @Override
+    public void accept(ArchiveVisitor visitor) {
+        visitor.visitFolder(this);
+        for (ArchiveEntry child : List.copyOf(children)) {
+            child.accept(visitor);
+        }
     }
 
     public List<ArchiveEntry> getChildren() {

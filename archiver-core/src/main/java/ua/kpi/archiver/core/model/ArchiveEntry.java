@@ -1,5 +1,7 @@
 package ua.kpi.archiver.core.model;
 
+import ua.kpi.archiver.core.visitor.ArchiveVisitor;
+
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -41,6 +43,9 @@ public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
     }
 
     public abstract boolean isDirectory();
+
+    /** Приймає відвідувача (Visitor). */
+    public abstract void accept(ArchiveVisitor visitor);
 
     public String getName() {
         return name;
