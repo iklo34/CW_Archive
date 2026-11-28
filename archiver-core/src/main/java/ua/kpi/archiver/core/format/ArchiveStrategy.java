@@ -1,0 +1,43 @@
+package ua.kpi.archiver.core.format;
+
+import ua.kpi.archiver.core.adapter.CreateOptions;
+import ua.kpi.archiver.core.model.Archive;
+import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.progress.CancellationToken;
+import ua.kpi.archiver.core.progress.ProgressListener;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * Операції над архівом конкретного формату (Strategy).
+ * Фасад працює лише з цим інтерфейсом і не знає, який формат перед ним.
+ */
+public interface ArchiveStrategy {
+
+    ArchiveFormat format();
+
+    FormatCapabilities capabilities();
+
+    /**
+     * Створює архів. Запис іде в тимчасовий файл, який замінює {@code target} лише після успіху;
+     * у разі помилки чи скасування тимчасовий файл видаляється.
+     *
+     * @return створений архів з прочитаним деревом записів
+     */
+    Archive create(Path target, List<Path> sources, CreateOptions options,
+                   ProgressListener listener, CancellationToken token) throws IOException;
+
+    /** Читає архів: метадані файлу та дерево записів. */
+    Archive list(Path path) throws IOException;
+
+    /**
+     * Розпаковує записи архіву.
+     *
+     * @param entries шляхи записів або папок; порожня колекція — увесь архів
+     */
+    void extract(Archive archive, Collection<String> entries, Path destination,
+                 ProgressListener listener, CancellationToken token) throws IOException;
+}
