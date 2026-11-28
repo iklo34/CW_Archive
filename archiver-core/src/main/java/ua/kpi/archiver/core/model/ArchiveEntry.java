@@ -11,6 +11,9 @@ import java.util.Objects;
  */
 public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
 
+    /** Розмір невідомий: наприклад, стиснутий розмір окремого запису в .tar.gz. */
+    public static final long UNKNOWN_SIZE = -1;
+
     private final String name;
     private final String relativePath;
     private final long size;

@@ -1,5 +1,6 @@
 package ua.kpi.archiver.core.progress;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -29,6 +30,46 @@ public final class ProgressTracker {
             out.write(buffer, 0, read);
             advance(read);
         }
+    }
+
+    /** Копіює {@code in} у {@code out} з перевіркою скасування, але без підрахунку прогресу. */
+    public void transfer(InputStream in, OutputStream out) throws IOException {
+        byte[] buffer = new byte[BUFFER_SIZE];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            token.throwIfCancelled();
+            out.write(buffer, 0, read);
+        }
+    }
+
+    /** Обгортає потік так, що кожен прочитаний байт зараховується до прогресу. */
+    public InputStream counting(InputStream in) {
+        return new FilterInputStream(in) {
+            @Override
+            public int read() throws IOException {
+                int b = super.read();
+                if (b != -1) {
+                    advance(1);
+                }
+                return b;
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                int n = super.read(b, off, len);
+                if (n > 0) {
+                    advance(n);
+                }
+                return n;
+            }
+
+            @Override
+            public long skip(long n) throws IOException {
+                long skipped = super.skip(n);
+                advance(skipped);
+                return skipped;
+            }
+        };
     }
 
     public void advance(long bytes) {

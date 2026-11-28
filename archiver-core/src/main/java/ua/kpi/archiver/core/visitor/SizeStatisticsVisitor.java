@@ -1,5 +1,6 @@
 package ua.kpi.archiver.core.visitor;
 
+import ua.kpi.archiver.core.model.ArchiveEntry;
 import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 
@@ -10,12 +11,17 @@ public class SizeStatisticsVisitor implements ArchiveVisitor {
     private int folderCount;
     private long totalSize;
     private long totalCompressedSize;
+    private boolean compressedSizeUnknown;
 
     @Override
     public void visitFile(FileEntry file) {
         fileCount++;
         totalSize += file.getSize();
-        totalCompressedSize += file.getCompressedSize();
+        if (file.getCompressedSize() < 0) {
+            compressedSizeUnknown = true;
+        } else {
+            totalCompressedSize += file.getCompressedSize();
+        }
     }
 
     @Override
@@ -37,12 +43,19 @@ public class SizeStatisticsVisitor implements ArchiveVisitor {
         return totalSize;
     }
 
+    /** Сумарний стиснутий розмір або {@link ArchiveEntry#UNKNOWN_SIZE}, якщо формат не зберігає його для записів. */
     public long getTotalCompressedSize() {
-        return totalCompressedSize;
+        return compressedSizeUnknown ? ArchiveEntry.UNKNOWN_SIZE : totalCompressedSize;
     }
 
-    /** Ступінь стиснення у відсотках (частка заощадженого місця); 0 для порожнього архіву. */
+    /**
+     * Ступінь стиснення у відсотках (частка заощадженого місця); 0 для порожнього архіву,
+     * -1, якщо стиснутий розмір записів невідомий.
+     */
     public double getCompressionRatio() {
+        if (compressedSizeUnknown) {
+            return -1;
+        }
         return totalSize == 0 ? 0 : 100.0 * (totalSize - totalCompressedSize) / totalSize;
     }
 }
