@@ -40,4 +40,16 @@ public interface ArchiveStrategy {
      */
     void extract(Archive archive, Collection<String> entries, Path destination,
                  ProgressListener listener, CancellationToken token) throws IOException;
+
+    /**
+     * Додає файли й папки в архів (через тимчасовий файл) і оновлює дерево записів {@code archive}.
+     *
+     * @param targetFolder папка всередині архіву; порожній рядок — корінь
+     */
+    void add(Archive archive, List<Path> sources, String targetFolder,
+             ProgressListener listener, CancellationToken token) throws IOException;
+
+    /** Видаляє записи з архіву (через тимчасовий файл) і оновлює дерево записів {@code archive}. */
+    void delete(Archive archive, Collection<String> entries,
+                ProgressListener listener, CancellationToken token) throws IOException;
 }

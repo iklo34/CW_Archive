@@ -32,4 +32,20 @@ public interface ArchiveEngine {
      */
     void extract(Path archive, Collection<String> entries, Path destination,
                  ProgressListener listener, CancellationToken token) throws IOException;
+
+    /**
+     * Записує в {@code output} копію архіву з доданими файлами й папками.
+     * Записи з однаковими іменами замінюються новими. Оригінал {@code archive} не змінюється.
+     *
+     * @param targetFolder папка всередині архіву, куди потрапляють джерела; порожній рядок — корінь
+     */
+    void add(Path archive, Path output, List<Path> sources, String targetFolder, int compressionLevel,
+             ProgressListener listener, CancellationToken token) throws IOException;
+
+    /**
+     * Записує в {@code output} копію архіву без указаних записів (папки видаляються разом із вмістом).
+     * Оригінал {@code archive} не змінюється.
+     */
+    void delete(Path archive, Path output, Collection<String> entries,
+                ProgressListener listener, CancellationToken token) throws IOException;
 }

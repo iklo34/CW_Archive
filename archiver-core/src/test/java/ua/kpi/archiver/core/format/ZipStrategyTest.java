@@ -83,6 +83,50 @@ class ZipStrategyTest {
     }
 
     @Test
+    void addIntoFolderAndReplaceExisting() throws IOException {
+        Path target = tmp.resolve("p.zip");
+        Archive archive = strategy.create(target, List.of(src), new CreateOptions(6, "коментар"),
+                ProgressListener.NONE, CancellationToken.NONE);
+
+        Path extra = Files.writeString(tmp.resolve("new.txt"), "new");
+        Path replacement = Files.createDirectories(tmp.resolve("repl")).resolve("a.txt");
+        Files.writeString(replacement, "replaced");
+
+        strategy.add(archive, List.of(extra), "project/lib", ProgressListener.NONE, CancellationToken.NONE);
+        strategy.add(archive, List.of(replacement), "project", ProgressListener.NONE, CancellationToken.NONE);
+
+        assertTrue(archive.getRoot().find("project/lib/new.txt").isPresent());
+        assertTrue(archive.getRoot().find("project/lib/b.txt").isPresent());
+        assertEquals(Files.size(target), archive.getSize());
+
+        Path out = tmp.resolve("out");
+        strategy.extract(archive, List.of(), out, ProgressListener.NONE, CancellationToken.NONE);
+        assertEquals("replaced", Files.readString(out.resolve("project/a.txt")));
+        assertEquals("new", Files.readString(out.resolve("project/lib/new.txt")));
+        assertEquals("коментар", readZipComment(target), "коментар зберігається після зміни");
+    }
+
+    @Test
+    void deleteFileAndFolderWithContent() throws IOException {
+        Path target = tmp.resolve("p.zip");
+        Archive archive = strategy.create(target, List.of(src), CreateOptions.defaults(),
+                ProgressListener.NONE, CancellationToken.NONE);
+
+        strategy.delete(archive, List.of("project/lib"), ProgressListener.NONE, CancellationToken.NONE);
+
+        assertTrue(archive.getRoot().find("project/lib").isEmpty());
+        assertTrue(archive.getRoot().find("project/lib/b.txt").isEmpty());
+        assertTrue(archive.getRoot().find("project/a.txt").isPresent());
+        assertEquals(List.of(target), listDir(tmp).stream().filter(Files::isRegularFile).toList());
+    }
+
+    private static String readZipComment(Path zip) throws IOException {
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(zip.toFile())) {
+            return z.getComment();
+        }
+    }
+
+    @Test
     void zipSupportsAllOperations() {
         FormatCapabilities caps = strategy.capabilities();
         assertTrue(caps.create() && caps.modify() && caps.extract() && caps.test() && caps.split());

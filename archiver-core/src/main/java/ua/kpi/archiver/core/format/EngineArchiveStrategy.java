@@ -47,11 +47,37 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
     public Archive list(Path path) throws IOException {
         Archive archive = new Archive(path, format);
         BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
-        archive.setSize(attrs.size());
         archive.setCreatedAt(LocalDateTime.ofInstant(attrs.creationTime().toInstant(), ZoneId.systemDefault()));
+        refresh(archive);
+        return archive;
+    }
+
+    @Override
+    public void add(Archive archive, List<Path> sources, String targetFolder,
+                    ProgressListener listener, CancellationToken token) throws IOException {
+        require(capabilities().modify(), "додавання");
+        int level = archive.getCompressionLevel() > 0 ? archive.getCompressionLevel() : CreateOptions.DEFAULT_LEVEL;
+        TempFileWriter.write(archive.getPath(), temp ->
+                engine.add(archive.getPath(), temp, sources, targetFolder, level, listener, token));
+        refresh(archive);
+    }
+
+    @Override
+    public void delete(Archive archive, Collection<String> entries,
+                       ProgressListener listener, CancellationToken token) throws IOException {
+        require(capabilities().modify(), "видалення");
+        TempFileWriter.write(archive.getPath(), temp ->
+                engine.delete(archive.getPath(), temp, entries, listener, token));
+        refresh(archive);
+    }
+
+    /** Перечитує розмір, дату зміни та дерево записів з файлу архіву. */
+    protected void refresh(Archive archive) throws IOException {
+        Path path = archive.getPath();
+        BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
+        archive.setSize(attrs.size());
         archive.setModifiedAt(LocalDateTime.ofInstant(attrs.lastModifiedTime().toInstant(), ZoneId.systemDefault()));
         archive.setRoot(engine.list(path));
-        return archive;
     }
 
     @Override

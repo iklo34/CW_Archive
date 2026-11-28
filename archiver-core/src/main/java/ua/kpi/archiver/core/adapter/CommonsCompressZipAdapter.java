@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.adapter;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
+import ua.kpi.archiver.core.model.ArchiveEntry;
 import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
@@ -13,11 +14,14 @@ import ua.kpi.archiver.core.security.PathSanitizer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Адаптер ZIP поверх Apache Commons Compress. */
 public class CommonsCompressZipAdapter implements ArchiveEngine {
@@ -89,6 +93,60 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
                     Files.setLastModifiedTime(target, e.getLastModifiedTime());
                 }
             }
+        }
+    }
+
+    @Override
+    public void add(Path archive, Path output, List<Path> sources, String targetFolder, int compressionLevel,
+                    ProgressListener listener, CancellationToken token) throws IOException {
+        String prefix = ArchiveEntry.normalize(targetFolder);
+        prefix = prefix.isEmpty() ? "" : prefix + "/";
+        List<SourceFile> files = SourceFile.collect(sources);
+        Set<String> newNames = new HashSet<>();
+        for (SourceFile file : files) {
+            newNames.add(prefix + file.entryName());
+        }
+        ProgressTracker tracker = new ProgressTracker(SourceFile.totalSize(files), listener, token);
+        try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            copyComment(archive, out);
+            out.setLevel(compressionLevel);
+            zip.copyRawEntries(out, e -> !newNames.contains(ArchiveEntry.normalize(e.getName())));
+            for (SourceFile file : files) {
+                tracker.checkCancelled();
+                String name = prefix + file.entryName() + (file.directory() ? "/" : "");
+                out.putArchiveEntry(out.createArchiveEntry(file.path(), name));
+                if (!file.directory()) {
+                    try (InputStream in = Files.newInputStream(file.path())) {
+                        tracker.copy(in, out);
+                    }
+                }
+                out.closeArchiveEntry();
+            }
+        }
+    }
+
+    @Override
+    public void delete(Path archive, Path output, Collection<String> entries,
+                       ProgressListener listener, CancellationToken token) throws IOException {
+        token.throwIfCancelled();
+        try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            copyComment(archive, out);
+            zip.copyRawEntries(out, e -> !EntrySupport.isSelected(entries, e.getName()));
+        }
+        token.throwIfCancelled();
+    }
+
+    /** Коментар архіву ZIP або {@code null}. */
+    static String readComment(Path archive) throws IOException {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile(), StandardCharsets.UTF_8)) {
+            return zip.getComment();
+        }
+    }
+
+    private static void copyComment(Path archive, ZipArchiveOutputStream out) throws IOException {
+        String comment = readComment(archive);
+        if (comment != null) {
+            out.setComment(comment);
         }
     }
 
