@@ -1,11 +1,18 @@
 package ua.kpi.archiver.core.adapter;
 
 import ua.kpi.archiver.core.model.ArchiveEntry;
+import ua.kpi.archiver.core.model.FolderEntry;
+import ua.kpi.archiver.core.security.PathSanitizer;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 /** Допоміжні перетворення, спільні для адаптерів. */
 final class EntrySupport {
@@ -26,6 +33,39 @@ final class EntrySupport {
             }
         }
         return false;
+    }
+
+    /**
+     * Перевіряє імена вибраних записів на Zip Slip до запуску зовнішньої утиліти.
+     *
+     * @throws IOException якщо хоча б один запис вийшов би за межі {@code destination}
+     */
+    static void checkSafeToExtract(FolderEntry root, Collection<String> selection, Path destination)
+            throws IOException {
+        for (ArchiveEntry child : root.getChildren()) {
+            if (isSelected(selection, child.getRelativePath())) {
+                PathSanitizer.resolve(destination, child.getRelativePath());
+            }
+            if (child instanceof FolderEntry folder) {
+                checkSafeToExtract(folder, selection, destination);
+            }
+        }
+    }
+
+    /** Аргументи для консольних утиліт: ім'я запису та маска його вмісту, щоб папки оброблялися цілком. */
+    static List<String> cliPatterns(Collection<String> entries) {
+        List<String> result = new ArrayList<>();
+        for (String entry : entries) {
+            String name = toNative(ArchiveEntry.normalize(entry));
+            result.add(name);
+            result.add(name + File.separator + "*");
+        }
+        return result;
+    }
+
+    /** Шлях запису з роздільником поточної ОС, як його очікують утиліти. */
+    static String toNative(String path) {
+        return path.replace('/', File.separatorChar);
     }
 
     static LocalDateTime toLocal(FileTime time) {

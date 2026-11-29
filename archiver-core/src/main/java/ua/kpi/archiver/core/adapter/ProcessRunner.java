@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.Charset;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -26,7 +27,16 @@ public class ProcessRunner {
 
     public Result run(List<String> command, Charset charset, CancellationToken token,
                       Consumer<String> fragmentListener) throws IOException {
+        return run(command, null, charset, token, fragmentListener);
+    }
+
+    /** @param workDir робоча папка процесу або {@code null} для поточної */
+    public Result run(List<String> command, Path workDir, Charset charset, CancellationToken token,
+                      Consumer<String> fragmentListener) throws IOException {
         ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+        if (workDir != null) {
+            builder.directory(workDir.toFile());
+        }
         Process process;
         try {
             process = builder.start();

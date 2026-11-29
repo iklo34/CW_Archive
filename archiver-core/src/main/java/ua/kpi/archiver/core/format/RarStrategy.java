@@ -11,10 +11,6 @@ public class RarStrategy extends EngineArchiveStrategy {
 
     private final RarCliAdapter adapter;
 
-    public RarStrategy() {
-        this(RarCliAdapter.detect());
-    }
-
     public RarStrategy(RarCliAdapter adapter) {
         super(ArchiveFormat.RAR, adapter);
         this.adapter = adapter;

@@ -5,7 +5,6 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
-import ua.kpi.archiver.core.security.PathSanitizer;
 
 import java.io.File;
 import java.io.IOException;
@@ -55,9 +54,8 @@ public class RarCliAdapter implements ArchiveEngine {
 
     /** Шукає утиліти в PATH і папці WinRAR. */
     public static RarCliAdapter detect() {
-        List<Path> dirs = ExecutableLocator.winRarDirs();
-        return new RarCliAdapter(ExecutableLocator.find("rar", dirs).orElse(null),
-                ExecutableLocator.find("unrar", dirs).orElse(null), new ProcessRunner());
+        ToolPaths tools = ToolPaths.detect();
+        return new RarCliAdapter(tools.rar(), tools.unrar(), new ProcessRunner());
     }
 
     public boolean canRead() {
@@ -98,13 +96,9 @@ public class RarCliAdapter implements ArchiveEngine {
     public void extract(Path archive, Collection<String> entries, Path destination,
                         ProgressListener listener, CancellationToken token) throws IOException {
         // rar сам відкидає небезпечні шляхи, але імена додатково перевіряються до розпакування.
-        for (String name : allNames(list(archive))) {
-            if (EntrySupport.isSelected(entries, name)) {
-                PathSanitizer.resolve(destination, name);
-            }
-        }
+        EntrySupport.checkSafeToExtract(list(archive), entries, destination);
         Files.createDirectories(destination);
-        List<String> args = new ArrayList<>(patterns(entries));
+        List<String> args = new ArrayList<>(EntrySupport.cliPatterns(entries));
         args.add(destination.toAbsolutePath() + File.separator);
         run(reader(), List.of("x", "-o+"), archive, args, listener, token);
     }
@@ -117,7 +111,7 @@ public class RarCliAdapter implements ArchiveEngine {
         List<String> switches = new ArrayList<>(List.of("a", "-r0", "-ep1", "-m" + rarLevel(compressionLevel)));
         String folder = ArchiveEntry.normalize(targetFolder);
         if (!folder.isEmpty()) {
-            switches.add("-ap" + toNative(folder));
+            switches.add("-ap" + EntrySupport.toNative(folder));
         }
         run(tool, switches, output, toArgs(sources), listener, token);
     }
@@ -130,7 +124,7 @@ public class RarCliAdapter implements ArchiveEngine {
             throw new IllegalArgumentException("Не вказано записи для видалення");
         }
         Files.copy(archive, output, StandardCopyOption.REPLACE_EXISTING);
-        run(tool, List.of("d"), output, patterns(entries), listener, token);
+        run(tool, List.of("d"), output, EntrySupport.cliPatterns(entries), listener, token);
         if (!Files.exists(output)) {
             throw new IOException("Неможливо видалити всі записи: архів RAR не може бути порожнім");
         }
@@ -222,36 +216,6 @@ public class RarCliAdapter implements ArchiveEngine {
 
     private static List<String> toArgs(List<Path> sources) {
         return sources.stream().map(p -> p.toAbsolutePath().normalize().toString()).toList();
-    }
-
-    /** Ім'я запису та маска його вмісту, щоб папки оброблялися разом з усім, що в них лежить. */
-    private static List<String> patterns(Collection<String> entries) {
-        List<String> result = new ArrayList<>();
-        for (String entry : entries) {
-            String name = toNative(ArchiveEntry.normalize(entry));
-            result.add(name);
-            result.add(name + File.separator + "*");
-        }
-        return result;
-    }
-
-    private static String toNative(String path) {
-        return path.replace('/', File.separatorChar);
-    }
-
-    private static List<String> allNames(FolderEntry root) {
-        List<String> names = new ArrayList<>();
-        collect(root, names);
-        return names;
-    }
-
-    private static void collect(FolderEntry folder, List<String> names) {
-        for (ArchiveEntry child : folder.getChildren()) {
-            names.add(child.getRelativePath());
-            if (child instanceof FolderEntry f) {
-                collect(f, names);
-            }
-        }
     }
 
     private static String describe(int exitCode) {
