@@ -17,4 +17,9 @@ public record FormatCapabilities(
     public static FormatCapabilities readOnly() {
         return new FormatCapabilities(false, false, true, true, false, false, false);
     }
+
+    /** Формат недоступний зовсім (немає потрібної утиліти). */
+    public static FormatCapabilities unavailable() {
+        return new FormatCapabilities(false, false, false, false, false, false, false);
+    }
 }
