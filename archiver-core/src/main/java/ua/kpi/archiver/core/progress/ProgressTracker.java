@@ -42,11 +42,12 @@ public final class ProgressTracker {
         }
     }
 
-    /** Обгортає потік так, що кожен прочитаний байт зараховується до прогресу. */
+    /** Обгортає потік так, що кожен прочитаний байт зараховується до прогресу; читання перевіряє скасування. */
     public InputStream counting(InputStream in) {
         return new FilterInputStream(in) {
             @Override
             public int read() throws IOException {
+                token.throwIfCancelled();
                 int b = super.read();
                 if (b != -1) {
                     advance(1);
@@ -56,6 +57,7 @@ public final class ProgressTracker {
 
             @Override
             public int read(byte[] b, int off, int len) throws IOException {
+                token.throwIfCancelled();
                 int n = super.read(b, off, len);
                 if (n > 0) {
                     advance(n);
