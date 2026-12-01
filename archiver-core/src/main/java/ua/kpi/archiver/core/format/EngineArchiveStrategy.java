@@ -3,7 +3,11 @@ package ua.kpi.archiver.core.format;
 import ua.kpi.archiver.core.adapter.ArchiveEngine;
 import ua.kpi.archiver.core.adapter.CreateOptions;
 import ua.kpi.archiver.core.model.Archive;
+import ua.kpi.archiver.core.checksum.ChecksumStrategy;
+import ua.kpi.archiver.core.checksum.Sha256Strategy;
 import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.model.ArchiveVolume;
+import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
@@ -19,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -108,6 +113,31 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
         } finally {
             // Дерево вже змінене відвідувачем — після помилки воно має знову відповідати файлу.
             refresh(archive);
+        }
+    }
+
+    @Override
+    public List<ArchiveVolume> split(Archive archive, long partSize, Path destination,
+                                     ProgressListener listener, CancellationToken token) throws IOException {
+        require(capabilities().split(), "розбиття на частини");
+        List<Path> parts = engine.split(archive.getPath(), destination, partSize, listener, token);
+        long archiveId = archive.getId() == null ? 0 : archive.getId();
+        ChecksumStrategy sha256 = new Sha256Strategy();
+        List<ArchiveVolume> volumes = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            Path part = parts.get(i);
+            volumes.add(new ArchiveVolume(null, archiveId, i + 1, part, Files.size(part), sha256.compute(part)));
+        }
+        return volumes;
+    }
+
+    @Override
+    public void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token)
+            throws IOException {
+        if (VolumeSplitter.isRawPart(anyVolume)) {
+            TempFileWriter.write(output, temp -> VolumeSplitter.mergeRaw(anyVolume, temp, listener, token));
+        } else {
+            TempFileWriter.write(output, temp -> engine.merge(anyVolume, temp, listener, token));
         }
     }
 

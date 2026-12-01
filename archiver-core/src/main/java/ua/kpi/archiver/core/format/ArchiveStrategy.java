@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.format;
 import ua.kpi.archiver.core.adapter.CreateOptions;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.model.ArchiveVolume;
 import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
@@ -66,4 +67,15 @@ public interface ArchiveStrategy {
      * @throws UnsupportedOperationException якщо формат не підтримує потрібну зміну
      */
     void editMetadata(Archive archive, MetadataChange change, CancellationToken token) throws IOException;
+
+    /**
+     * Ділить архів на частини не більше {@code partSize} байтів у папці {@code destination}:
+     * ZIP і RAR — штатними томами, інші формати — на {@code .001}, {@code .002}…
+     * Для кожної частини обчислюється SHA-256. Якщо операція не вдалася, частини видаляються.
+     */
+    List<ArchiveVolume> split(Archive archive, long partSize, Path destination,
+                              ProgressListener listener, CancellationToken token) throws IOException;
+
+    /** Об'єднує частини (за будь-якою з них) в один архів {@code output}. */
+    void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token) throws IOException;
 }

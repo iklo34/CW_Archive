@@ -13,6 +13,7 @@ import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.progress.ProgressTracker;
 import ua.kpi.archiver.core.security.PathSanitizer;
+import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.BufferedInputStream;
@@ -173,6 +174,19 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
                 return error;
             }
         };
+    }
+
+    /** .tar.gz не має власних томів, тому файл ділиться на частини {@code .001}, {@code .002}… */
+    @Override
+    public List<Path> split(Path archive, Path destDir, long partSize,
+                            ProgressListener listener, CancellationToken token) throws IOException {
+        return VolumeSplitter.splitRaw(archive, destDir, partSize, listener, token);
+    }
+
+    @Override
+    public void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token)
+            throws IOException {
+        VolumeSplitter.mergeRaw(anyVolume, output, listener, token);
     }
 
     /** Перепаковує архів з датами й правами з дерева {@code root}; коментарів .tar.gz не має. */

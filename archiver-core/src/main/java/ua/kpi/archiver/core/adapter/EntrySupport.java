@@ -70,6 +70,28 @@ final class EntrySupport {
         return path.replace('/', File.separatorChar);
     }
 
+    /** Видаляє тимчасову папку з усім вмістом; помилки ігноруються. */
+    static void deleteRecursively(Path dir) {
+        try (java.util.stream.Stream<Path> walk = java.nio.file.Files.walk(dir)) {
+            walk.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
+                try {
+                    java.nio.file.Files.deleteIfExists(p);
+                } catch (IOException ignored) {
+                    // тимчасовий файл лишиться — некритично
+                }
+            });
+        } catch (IOException ignored) {
+            // папки вже немає
+        }
+    }
+
+    /** Ім'я файлу без розширення формату, наприклад {@code a.tar.gz} → {@code a}. */
+    static String baseName(Path file, String extension) {
+        String name = file.getFileName().toString();
+        return name.toLowerCase(java.util.Locale.ROOT).endsWith(extension)
+                ? name.substring(0, name.length() - extension.length()) : name;
+    }
+
     static FileTime toFileTime(LocalDateTime time) {
         return FileTime.from(time.atZone(ZoneId.systemDefault()).toInstant());
     }

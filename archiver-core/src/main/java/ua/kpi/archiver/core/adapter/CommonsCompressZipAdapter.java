@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.adapter;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
+import org.apache.commons.compress.archivers.zip.ZipSplitReadOnlySeekableByteChannel;
 import ua.kpi.archiver.core.model.ArchiveEntry;
 import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
@@ -10,11 +11,13 @@ import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.progress.ProgressTracker;
 import ua.kpi.archiver.core.security.PathSanitizer;
+import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 
 /** Адаптер ZIP поверх Apache Commons Compress. */
@@ -221,6 +225,56 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
                     out.addRawArchiveEntry(copy, raw);
                 }
             }
+        }
+    }
+
+    /** Штатні томи ZIP: {@code ім'я.z01}, {@code .z02}…, останній — {@code ім'я.zip}. */
+    @Override
+    public List<Path> split(Path archive, Path destDir, long partSize,
+                            ProgressListener listener, CancellationToken token) throws IOException {
+        VolumeSplitter.checkPartSize(partSize);
+        if (partSize > VolumeSplitter.MAX_ZIP_PART_SIZE) {
+            throw new IllegalArgumentException("Том ZIP не може перевищувати 4 ГБ");
+        }
+        Files.createDirectories(destDir);
+        Path target = destDir.resolve(archive.getFileName());
+        if (Files.exists(target) && Files.isSameFile(target, archive)) {
+            throw new IllegalArgumentException("Оберіть для томів іншу папку, ніж папка архіву");
+        }
+        Pattern volumes = Pattern.compile(
+                Pattern.quote(EntrySupport.baseName(target, ".zip")) + "\\.(?:z(\\d{2,})|zip)", Pattern.CASE_INSENSITIVE);
+        ProgressTracker tracker = new ProgressTracker(Files.size(archive), listener, token);
+        try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(target, partSize)) {
+            copyComment(archive, out);
+            copyRaw(zip, out, tracker);
+        } catch (IOException | RuntimeException e) {
+            VolumeSplitter.deleteAll(VolumeSplitter.listVolumes(destDir, volumes));
+            throw e;
+        }
+        return VolumeSplitter.listVolumes(destDir, volumes);
+    }
+
+    @Override
+    public void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token)
+            throws IOException {
+        Path last = anyVolume.resolveSibling(VolumeSplitter.mergedName(anyVolume));
+        if (!Files.exists(last)) {
+            throw new IOException("Бракує останнього тому " + last.getFileName());
+        }
+        try (SeekableByteChannel channel = ZipSplitReadOnlySeekableByteChannel.buildFromLastSplitSegment(last);
+             ZipFile zip = ZipFile.builder().setSeekableByteChannel(channel).get();
+             ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            copyRaw(zip, out, new ProgressTracker(channel.size(), listener, token));
+        }
+    }
+
+    private static void copyRaw(ZipFile zip, ZipArchiveOutputStream out, ProgressTracker tracker) throws IOException {
+        for (ZipArchiveEntry e : Collections.list(zip.getEntries())) {
+            tracker.checkCancelled();
+            try (InputStream raw = zip.getRawInputStream(e)) {
+                out.addRawArchiveEntry(new ZipArchiveEntry(e), raw);
+            }
+            tracker.advance(e.getCompressedSize());
         }
     }
 

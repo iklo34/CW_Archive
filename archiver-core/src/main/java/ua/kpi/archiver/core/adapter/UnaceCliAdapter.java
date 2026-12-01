@@ -125,6 +125,17 @@ public class UnaceCliAdapter implements ArchiveEngine {
         throw new UnsupportedOperationException("Редагування метаданих ACE-архівів не підтримується");
     }
 
+    @Override
+    public List<Path> split(Path archive, Path destDir, long partSize,
+                            ProgressListener listener, CancellationToken token) {
+        throw new UnsupportedOperationException("Розбиття ACE-архівів не підтримується");
+    }
+
+    @Override
+    public void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token) {
+        throw new UnsupportedOperationException("Об'єднання томів ACE не підтримується");
+    }
+
     /** Розбирає вивід {@code unace v}; папки відновлюються зі шляхів файлів. */
     static FolderEntry parseListing(String output) {
         FolderEntry root = FolderEntry.root();

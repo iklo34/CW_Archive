@@ -69,4 +69,16 @@ public interface ArchiveEngine {
      */
     void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
                         CancellationToken token) throws IOException;
+
+    /**
+     * Ділить архів на томи розміром не більше {@code partSize} у папці {@code destDir}.
+     * Якщо операція не вдалася, створені томи видаляються.
+     *
+     * @return томи в порядку номерів
+     */
+    List<Path> split(Path archive, Path destDir, long partSize,
+                     ProgressListener listener, CancellationToken token) throws IOException;
+
+    /** Об'єднує томи (за будь-яким із них) в один архів {@code output}. */
+    void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token) throws IOException;
 }

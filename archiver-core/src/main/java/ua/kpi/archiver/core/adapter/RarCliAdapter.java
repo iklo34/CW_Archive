@@ -5,6 +5,7 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.File;
@@ -172,6 +173,71 @@ public class RarCliAdapter implements ArchiveEngine {
     /** Рівень 0–9 переводиться у шкалу rar -m0…-m5. */
     static int rarLevel(int level) {
         return Math.round(level * 5 / 9.0f);
+    }
+
+    /**
+     * Штатні томи RAR ({@code ім'я.partN.rar}). RAR не вміє переділити готовий архів, тому вміст
+     * розпаковується в тимчасову папку і пакується заново з ключем {@code -v}; коментар зберігається.
+     */
+    @Override
+    public List<Path> split(Path archive, Path destDir, long partSize,
+                            ProgressListener listener, CancellationToken token) throws IOException {
+        writer();
+        VolumeSplitter.checkPartSize(partSize);
+        Files.createDirectories(destDir);
+        String base = EntrySupport.baseName(archive, ".rar");
+        Pattern volumes = Pattern.compile(Pattern.quote(base) + "\\.part(\\d+)\\.rar", Pattern.CASE_INSENSITIVE);
+        try {
+            repack(archive, destDir.resolve(base + ".rar"), List.of("-v" + partSize + "b"), listener, token);
+        } catch (IOException | RuntimeException e) {
+            VolumeSplitter.deleteAll(VolumeSplitter.listVolumes(destDir, volumes));
+            throw e;
+        }
+        List<Path> parts = VolumeSplitter.listVolumes(destDir, volumes);
+        return parts.isEmpty() ? List.of(destDir.resolve(base + ".rar")) : parts;
+    }
+
+    /** Об'єднує томи: rar сам читає всі томи, починаючи з першого, а результат пакується в один файл. */
+    @Override
+    public void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token)
+            throws IOException {
+        String base = EntrySupport.baseName(anyVolume.resolveSibling(VolumeSplitter.mergedName(anyVolume)), ".rar");
+        Pattern volumes = Pattern.compile(Pattern.quote(base) + "\\.part(\\d+)\\.rar", Pattern.CASE_INSENSITIVE);
+        List<Path> parts = VolumeSplitter.listVolumes(anyVolume.toAbsolutePath().getParent(), volumes);
+        if (parts.isEmpty()) {
+            throw new IOException("Не знайдено томів " + base + ".partN.rar");
+        }
+        repack(parts.getFirst(), output, List.of(), listener, token);
+    }
+
+    private void repack(Path source, Path target, List<String> extraSwitches,
+                        ProgressListener listener, CancellationToken token) throws IOException {
+        Path tool = writer();
+        Path temp = Files.createTempDirectory("archiver-repack");
+        Path commentFile = null;
+        try {
+            run(reader(), List.of("x", "-o+"), source, List.of(temp.toAbsolutePath() + File.separator),
+                    ProgressListener.NONE, token);
+            List<String> switches = new ArrayList<>(List.of("a", "-r0", "-ep1", "-m3"));
+            switches.addAll(extraSwitches);
+            String comment = readComment(source);
+            if (comment != null && !comment.isBlank()) {
+                commentFile = Files.createTempFile("archiver-comment", ".txt");
+                Files.writeString(commentFile, comment, StandardCharsets.UTF_8);
+                switches.add("-scfc");
+                switches.add("-z" + commentFile);
+            }
+            List<Path> children;
+            try (java.util.stream.Stream<Path> list = Files.list(temp)) {
+                children = list.toList();
+            }
+            run(tool, switches, target, toArgs(children), listener, token);
+        } finally {
+            EntrySupport.deleteRecursively(temp);
+            if (commentFile != null) {
+                Files.deleteIfExists(commentFile);
+            }
+        }
     }
 
     /** Коментар читається командою {@code cw} у файл: це не залежить від мови виводу утиліти. */
