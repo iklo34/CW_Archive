@@ -5,6 +5,7 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.File;
 import java.io.IOException;
@@ -173,8 +174,24 @@ public class RarCliAdapter implements ArchiveEngine {
         return Math.round(level * 5 / 9.0f);
     }
 
+    @Override
+    public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
+        ProcessRunner.Result result = execute(reader(), List.of("t"), archive, List.of(), ProgressListener.NONE, token);
+        return new CliTestVerifier(result, "RAR: " + describe(result.exitCode()));
+    }
+
     private String run(Path tool, List<String> switches, Path archive, List<String> args,
                        ProgressListener listener, CancellationToken token) throws IOException {
+        ProcessRunner.Result result = execute(tool, switches, archive, args, listener, token);
+        if (result.exitCode() != 0) {
+            throw new IOException("RAR: " + describe(result.exitCode()) + " (код " + result.exitCode() + ")"
+                    + lastLines(result.output()));
+        }
+        return result.output();
+    }
+
+    private ProcessRunner.Result execute(Path tool, List<String> switches, Path archive, List<String> args,
+                                         ProgressListener listener, CancellationToken token) throws IOException {
         List<String> command = new ArrayList<>();
         command.add(tool.toString());
         command.add(switches.getFirst());
@@ -193,12 +210,7 @@ public class RarCliAdapter implements ArchiveEngine {
                 listener.onProgress(Integer.parseInt(m.group(1)), 100);
             }
         };
-        ProcessRunner.Result result = runner.run(command, StandardCharsets.UTF_8, token, progress);
-        if (result.exitCode() != 0) {
-            throw new IOException("RAR: " + describe(result.exitCode()) + " (код " + result.exitCode() + ")"
-                    + lastLines(result.output()));
-        }
-        return result.output();
+        return runner.run(command, StandardCharsets.UTF_8, token, progress);
     }
 
     private Path reader() throws IOException {

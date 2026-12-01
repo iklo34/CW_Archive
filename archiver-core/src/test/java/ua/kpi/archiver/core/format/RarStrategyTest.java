@@ -8,6 +8,8 @@ import ua.kpi.archiver.core.adapter.ProcessRunner;
 import ua.kpi.archiver.core.adapter.RarCliAdapter;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.FileEntry;
+import ua.kpi.archiver.core.model.TestResult;
+import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 
@@ -100,6 +102,27 @@ class RarStrategyTest {
         assertThrows(IOException.class, () -> strategy.delete(archive, List.of("проєкт"),
                 ProgressListener.NONE, CancellationToken.NONE));
         assertArrayEquals(before, Files.readAllBytes(target));
+    }
+
+    @Test
+    void testDetectsCorruptedEntry() throws IOException {
+        Path dir = Files.createDirectories(tmp.resolve("t"));
+        byte[] random = new byte[200_000];
+        new java.util.Random(1).nextBytes(random);
+        Files.write(dir.resolve("r1.bin"), random);
+        Files.writeString(dir.resolve("s.txt"), "small");
+        Archive archive = strategy.create(tmp.resolve("t.rar"), List.of(dir.resolve("r1.bin"), dir.resolve("s.txt")),
+                new CreateOptions(0, null), ProgressListener.NONE, CancellationToken.NONE);
+
+        assertEquals(TestStatus.OK, strategy.test(archive, ProgressListener.NONE, CancellationToken.NONE).status());
+
+        byte[] data = Files.readAllBytes(archive.getPath());
+        data[100_000] ^= (byte) 0xFF;
+        Files.write(archive.getPath(), data);
+        TestResult result = strategy.test(archive, ProgressListener.NONE, CancellationToken.NONE);
+        assertEquals(TestStatus.DAMAGED, result.status(), result.message());
+        assertEquals(1, result.damagedEntries(), result.message());
+        assertTrue(result.message().contains("r1.bin"));
     }
 
     @Test

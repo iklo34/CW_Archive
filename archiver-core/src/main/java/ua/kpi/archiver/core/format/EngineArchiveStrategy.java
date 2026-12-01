@@ -4,8 +4,13 @@ import ua.kpi.archiver.core.adapter.ArchiveEngine;
 import ua.kpi.archiver.core.adapter.CreateOptions;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.model.TestResult;
+import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.visitor.EntryVerifier;
+import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
+import ua.kpi.archiver.core.visitor.TestVisitor;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -69,6 +74,22 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
         TempFileWriter.write(archive.getPath(), temp ->
                 engine.delete(archive.getPath(), temp, entries, listener, token));
         refresh(archive);
+    }
+
+    @Override
+    public TestResult test(Archive archive, ProgressListener listener, CancellationToken token) {
+        require(capabilities().test(), "тестування");
+        long archiveId = archive.getId() == null ? 0 : archive.getId();
+        SizeStatisticsVisitor stats = new SizeStatisticsVisitor();
+        archive.accept(stats);
+        try (EntryVerifier verifier = engine.openVerifier(archive.getPath(), token)) {
+            TestVisitor visitor = new TestVisitor(verifier, stats.getTotalSize(), listener, token);
+            archive.accept(visitor);
+            return visitor.toResult(archiveId);
+        } catch (IOException e) {
+            return new TestResult(null, archiveId, LocalDateTime.now(), TestStatus.ERROR, 0,
+                    "Не вдалося протестувати архів: " + e.getMessage());
+        }
     }
 
     /** Перечитує розмір, дату зміни та дерево записів з файлу архіву. */

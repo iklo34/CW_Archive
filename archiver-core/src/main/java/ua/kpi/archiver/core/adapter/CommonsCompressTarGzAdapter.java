@@ -13,6 +13,7 @@ import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.progress.ProgressTracker;
 import ua.kpi.archiver.core.security.PathSanitizer;
+import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -23,8 +24,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -112,6 +115,63 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
         try (TarArchiveOutputStream out = openTarOutput(output, CreateOptions.DEFAULT_LEVEL)) {
             copyEntries(archive, out, name -> !EntrySupport.isSelected(entries, name), tracker);
         }
+    }
+
+    /**
+     * У .tar.gz немає довільного доступу й CRC окремих записів, тому архів перевіряється одним проходом:
+     * розпаковується в нікуди з перевіркою заголовків tar і контрольної суми gzip. Результати
+     * зберігаються для кожного запису, а все після місця пошкодження вважається нечитабельним.
+     */
+    @Override
+    public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
+        Map<String, String> problems = new HashMap<>();
+        Set<String> readOk = new HashSet<>();
+        String archiveError = null;
+        try (InputStream raw = new BufferedInputStream(Files.newInputStream(archive));
+             GzipCompressorInputStream gzip = new GzipCompressorInputStream(raw, true);
+             TarArchiveInputStream tar = new TarArchiveInputStream(gzip)) {
+            String current = null;
+            try {
+                TarArchiveEntry e;
+                while ((e = tar.getNextEntry()) != null) {
+                    token.throwIfCancelled();
+                    current = ArchiveEntry.normalize(e.getName());
+                    if (e.isFile()) {
+                        long size = tar.transferTo(OutputStream.nullOutputStream());
+                        if (size != e.getSize()) {
+                            problems.put(current, "розмір не збігається: очікувано " + e.getSize() + ", прочитано " + size);
+                            continue;
+                        }
+                    }
+                    readOk.add(current);
+                    current = null;
+                }
+                // Дочитування до кінця gzip-потоку перевіряє його CRC-32 і довжину.
+                gzip.transferTo(OutputStream.nullOutputStream());
+            } catch (IOException e) {
+                String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                if (current != null) {
+                    problems.put(current, reason);
+                }
+                archiveError = "архів пошкоджено або обірвано: " + reason;
+            }
+        }
+        String error = archiveError;
+        return new EntryVerifier() {
+            @Override
+            public String verify(FileEntry entry) {
+                String path = entry.getRelativePath();
+                if (problems.containsKey(path)) {
+                    return problems.get(path);
+                }
+                return readOk.contains(path) ? null : "запис недосяжний через пошкодження архіву";
+            }
+
+            @Override
+            public String archiveError() {
+                return error;
+            }
+        };
     }
 
     /** Копіює записи старого архіву, для яких {@code keep} істинний; прогрес рахується за стиснутими байтами. */

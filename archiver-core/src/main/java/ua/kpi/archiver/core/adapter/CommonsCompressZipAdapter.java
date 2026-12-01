@@ -10,6 +10,7 @@ import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.progress.ProgressTracker;
 import ua.kpi.archiver.core.security.PathSanitizer;
+import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,9 +20,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.zip.CRC32;
 
 /** Адаптер ZIP поверх Apache Commons Compress. */
 public class CommonsCompressZipAdapter implements ArchiveEngine {
@@ -134,6 +138,50 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
             zip.copyRawEntries(out, e -> !EntrySupport.isSelected(entries, e.getName()));
         }
         token.throwIfCancelled();
+    }
+
+    @Override
+    public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
+        ZipFile zip = open(archive);
+        Map<String, ZipArchiveEntry> byPath = new HashMap<>();
+        for (ZipArchiveEntry e : Collections.list(zip.getEntries())) {
+            byPath.put(ArchiveEntry.normalize(e.getName()), e);
+        }
+        return new EntryVerifier() {
+            @Override
+            public String verify(FileEntry entry) throws IOException {
+                ZipArchiveEntry e = byPath.get(entry.getRelativePath());
+                if (e == null) {
+                    return "запис не знайдено в центральному каталозі";
+                }
+                if (!zip.canReadEntryData(e)) {
+                    return "непідтримуваний метод стиснення або шифрування";
+                }
+                CRC32 crc = new CRC32();
+                long size = 0;
+                byte[] buffer = new byte[64 * 1024];
+                try (InputStream in = zip.getInputStream(e)) {
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        token.throwIfCancelled();
+                        crc.update(buffer, 0, read);
+                        size += read;
+                    }
+                }
+                if (e.getSize() >= 0 && size != e.getSize()) {
+                    return "розмір не збігається: очікувано " + e.getSize() + ", прочитано " + size;
+                }
+                if (e.getCrc() >= 0 && crc.getValue() != e.getCrc()) {
+                    return String.format("CRC-32 не збігається: очікувано %08X, обчислено %08X", e.getCrc(), crc.getValue());
+                }
+                return null;
+            }
+
+            @Override
+            public void close() throws IOException {
+                zip.close();
+            }
+        };
     }
 
     /** Коментар архіву ZIP або {@code null}. */

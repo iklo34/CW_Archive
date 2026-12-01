@@ -4,6 +4,7 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.File;
 import java.io.IOException;
@@ -139,11 +140,23 @@ public class UnaceCliAdapter implements ArchiveEngine {
         return root;
     }
 
-    private String run(Path tool, List<String> args, Path workDir, CancellationToken token) throws IOException {
+    @Override
+    public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
+        ProcessRunner.Result result = execute(reader(), List.of("t", "-y", archive.toAbsolutePath().toString()),
+                null, token);
+        return new CliTestVerifier(result, "ACE: помилка перевірки (код " + result.exitCode() + ")");
+    }
+
+    private ProcessRunner.Result execute(Path tool, List<String> args, Path workDir, CancellationToken token)
+            throws IOException {
         List<String> command = new ArrayList<>();
         command.add(tool.toString());
         command.addAll(args);
-        ProcessRunner.Result result = runner.run(command, workDir, CHARSET, token, fragment -> { });
+        return runner.run(command, workDir, CHARSET, token, fragment -> { });
+    }
+
+    private String run(Path tool, List<String> args, Path workDir, CancellationToken token) throws IOException {
+        ProcessRunner.Result result = execute(tool, args, workDir, token);
         if (result.exitCode() != 0) {
             List<String> lines = result.output().lines().map(String::strip).filter(s -> !s.isEmpty()).toList();
             String tail = String.join("\n", lines.subList(Math.max(0, lines.size() - 5), lines.size()));

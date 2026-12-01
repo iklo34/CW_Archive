@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.adapter;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.visitor.EntryVerifier;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -48,4 +49,11 @@ public interface ArchiveEngine {
      */
     void delete(Path archive, Path output, Collection<String> entries,
                 ProgressListener listener, CancellationToken token) throws IOException;
+
+    /**
+     * Готує перевірку цілісності записів для {@code TestVisitor}. Дані не записуються на диск.
+     *
+     * @throws IOException якщо архів неможливо навіть відкрити для перевірки
+     */
+    EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException;
 }

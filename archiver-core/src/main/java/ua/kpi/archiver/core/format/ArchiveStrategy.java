@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.format;
 import ua.kpi.archiver.core.adapter.CreateOptions;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 
@@ -52,4 +53,10 @@ public interface ArchiveStrategy {
     /** Видаляє записи з архіву (через тимчасовий файл) і оновлює дерево записів {@code archive}. */
     void delete(Archive archive, Collection<String> entries,
                 ProgressListener listener, CancellationToken token) throws IOException;
+
+    /**
+     * Тестує архів на пошкодження без запису даних на диск.
+     * Помилки відкриття (не архів, невірний пароль, бракує тому) повертаються як результат зі статусом ERROR.
+     */
+    TestResult test(Archive archive, ProgressListener listener, CancellationToken token);
 }
