@@ -59,4 +59,11 @@ public interface ArchiveStrategy {
      * Помилки відкриття (не архів, невірний пароль, бракує тому) повертаються як результат зі статусом ERROR.
      */
     TestResult test(Archive archive, ProgressListener listener, CancellationToken token);
+
+    /**
+     * Редагує коментар архіву та/або дати й атрибути записів (через тимчасовий файл).
+     *
+     * @throws UnsupportedOperationException якщо формат не підтримує потрібну зміну
+     */
+    void editMetadata(Archive archive, MetadataChange change, CancellationToken token) throws IOException;
 }

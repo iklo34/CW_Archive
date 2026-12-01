@@ -22,17 +22,19 @@ final class EntrySupport {
 
     /** Чи потрапляє запис у вибірку: збіг шляху або вкладеність у вибрану папку; порожня вибірка — усе. */
     static boolean isSelected(Collection<String> selection, String entryPath) {
-        if (selection.isEmpty()) {
-            return true;
-        }
-        String path = ArchiveEntry.normalize(entryPath);
-        for (String selected : selection) {
-            String s = ArchiveEntry.normalize(selected);
-            if (path.equals(s) || path.startsWith(s + "/")) {
-                return true;
+        return ArchiveEntry.isSelected(selection, entryPath);
+    }
+
+    /** Розбирає права у вигляді {@code rwxr-xr-x} у числовий режим Unix. */
+    static int parsePosix(String attributes) {
+        String symbols = "rwxrwxrwx";
+        int mode = 0;
+        for (int i = 0; i < 9; i++) {
+            if (attributes.charAt(i) == symbols.charAt(i)) {
+                mode |= 1 << (8 - i);
             }
         }
-        return false;
+        return mode;
     }
 
     /**
@@ -66,6 +68,10 @@ final class EntrySupport {
     /** Шлях запису з роздільником поточної ОС, як його очікують утиліти. */
     static String toNative(String path) {
         return path.replace('/', File.separatorChar);
+    }
+
+    static FileTime toFileTime(LocalDateTime time) {
+        return FileTime.from(time.atZone(ZoneId.systemDefault()).toInstant());
     }
 
     static LocalDateTime toLocal(FileTime time) {

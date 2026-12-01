@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -172,6 +173,34 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
                 return error;
             }
         };
+    }
+
+    /** Перепаковує архів з датами й правами з дерева {@code root}; коментарів .tar.gz не має. */
+    @Override
+    public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
+                               CancellationToken token) throws IOException {
+        try (TarArchiveInputStream tar = openTar(Files.newInputStream(archive));
+             TarArchiveOutputStream out = openTarOutput(output, CreateOptions.DEFAULT_LEVEL)) {
+            TarArchiveEntry e;
+            while ((e = tar.getNextEntry()) != null) {
+                token.throwIfCancelled();
+                Optional<ArchiveEntry> model = root.find(ArchiveEntry.normalize(e.getName()));
+                if (model.isPresent()) {
+                    ArchiveEntry m = model.get();
+                    if (m.getModifiedAt() != null) {
+                        e.setModTime(EntrySupport.toFileTime(m.getModifiedAt()));
+                    }
+                    if (ArchiveEntry.isValidPosixAttributes(m.getAttributes())) {
+                        e.setMode((e.getMode() & ~0777) | EntrySupport.parsePosix(m.getAttributes()));
+                    }
+                }
+                out.putArchiveEntry(e);
+                if (e.isFile()) {
+                    tar.transferTo(out);
+                }
+                out.closeArchiveEntry();
+            }
+        }
     }
 
     /** Копіює записи старого архіву, для яких {@code keep} істинний; прогрес рахується за стиснутими байтами. */

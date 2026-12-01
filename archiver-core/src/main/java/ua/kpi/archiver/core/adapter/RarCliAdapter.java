@@ -37,7 +37,7 @@ public class RarCliAdapter implements ArchiveEngine {
             "^\\s*\\*?\\s*(\\S+)\\s+(\\d+)\\s+(\\d+)\\s+\\S+\\s+(\\d{4}-\\d{2}-\\d{2})\\s+(\\d{2}:\\d{2})\\s+(.*)$");
     private static final Pattern CRC_AND_NAME = Pattern.compile("^([0-9A-Fa-f]{8})\\s+(.+)$");
     private static final Pattern PERCENT = Pattern.compile("(\\d{1,3})%");
-    private static final Set<String> READ_COMMANDS = Set.of("v", "x", "t", "lt", "lb", "l");
+    private static final Set<String> READ_COMMANDS = Set.of("v", "x", "t", "lt", "lb", "l", "cw");
 
     private final Path rar;
     private final Path unrar;
@@ -172,6 +172,39 @@ public class RarCliAdapter implements ArchiveEngine {
     /** Рівень 0–9 переводиться у шкалу rar -m0…-m5. */
     static int rarLevel(int level) {
         return Math.round(level * 5 / 9.0f);
+    }
+
+    /** Коментар читається командою {@code cw} у файл: це не залежить від мови виводу утиліти. */
+    @Override
+    public String readComment(Path archive) throws IOException {
+        Path file = Files.createTempFile("archiver-comment", ".txt");
+        try {
+            Files.delete(file);
+            run(reader(), List.of("cw", "-scfc"), archive, List.of(file.toString()),
+                    ProgressListener.NONE, CancellationToken.NONE);
+            if (!Files.exists(file)) {
+                return null;
+            }
+            String comment = Files.readString(file, StandardCharsets.UTF_8);
+            return comment.startsWith("﻿") ? comment.substring(1) : comment;
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    /** RAR дозволяє змінити лише коментар; порожній коментар видаляє наявний. */
+    @Override
+    public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
+                               CancellationToken token) throws IOException {
+        Path tool = writer();
+        Files.copy(archive, output, StandardCopyOption.REPLACE_EXISTING);
+        Path file = Files.createTempFile("archiver-comment", ".txt");
+        try {
+            Files.writeString(file, comment == null ? "" : comment, StandardCharsets.UTF_8);
+            run(tool, List.of("c", "-scfc", "-z" + file), output, List.of(), ProgressListener.NONE, token);
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
     @Override

@@ -56,4 +56,17 @@ public interface ArchiveEngine {
      * @throws IOException якщо архів неможливо навіть відкрити для перевірки
      */
     EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException;
+
+    /** Коментар архіву або {@code null}, якщо його немає чи формат коментарів не має. */
+    default String readComment(Path archive) throws IOException {
+        return null;
+    }
+
+    /**
+     * Записує в {@code output} копію архіву з метаданими з дерева {@code root} (дати, атрибути)
+     * і коментарем {@code comment} ({@code null} або порожній рядок — без коментаря).
+     * Дані записів не перепаковуються там, де формат це дозволяє.
+     */
+    void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
+                        CancellationToken token) throws IOException;
 }

@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.model;
 import ua.kpi.archiver.core.visitor.ArchiveVisitor;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Objects;
 
 /**
@@ -43,6 +44,28 @@ public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
             end--;
         }
         return p.substring(start, end);
+    }
+
+    /**
+     * Чи потрапляє шлях у вибірку: збіг шляху або вкладеність у вибрану папку; порожня вибірка — усе.
+     */
+    public static boolean isSelected(Collection<String> selection, String entryPath) {
+        if (selection.isEmpty()) {
+            return true;
+        }
+        String path = normalize(entryPath);
+        for (String selected : selection) {
+            String s = normalize(selected);
+            if (path.equals(s) || path.startsWith(s + "/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Чи є рядок коректними правами Unix у вигляді {@code rwxr-xr-x}. */
+    public static boolean isValidPosixAttributes(String attributes) {
+        return attributes != null && attributes.matches("[r-][w-][x-][r-][w-][x-][r-][w-][x-]");
     }
 
     public abstract boolean isDirectory();

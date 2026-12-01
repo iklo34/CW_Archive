@@ -9,6 +9,7 @@ import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
+import ua.kpi.archiver.core.visitor.MetadataEditVisitor;
 import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
 import ua.kpi.archiver.core.visitor.TestVisitor;
 
@@ -44,7 +45,6 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
         TempFileWriter.write(target, temp -> engine.create(temp, sources, options, listener, token));
         Archive archive = list(target);
         archive.setCompressionLevel(options.compressionLevel());
-        archive.setComment(options.comment());
         return archive;
     }
 
@@ -92,12 +92,32 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
         }
     }
 
-    /** Перечитує розмір, дату зміни та дерево записів з файлу архіву. */
+    @Override
+    public void editMetadata(Archive archive, MetadataChange change, CancellationToken token) throws IOException {
+        if (change.comment() != null) {
+            require(capabilities().editComment(), "редагування коментаря");
+        }
+        if (change.changesEntries()) {
+            require(capabilities().editDates(), "редагування дат і атрибутів");
+            archive.accept(new MetadataEditVisitor(change.entries(), change.modifiedAt(), change.attributes()));
+        }
+        String comment = change.comment() != null ? change.comment() : archive.getComment();
+        try {
+            TempFileWriter.write(archive.getPath(), temp ->
+                    engine.updateMetadata(archive.getPath(), temp, archive.getRoot(), comment, token));
+        } finally {
+            // Дерево вже змінене відвідувачем — після помилки воно має знову відповідати файлу.
+            refresh(archive);
+        }
+    }
+
+    /** Перечитує розмір, дату зміни, коментар і дерево записів з файлу архіву. */
     protected void refresh(Archive archive) throws IOException {
         Path path = archive.getPath();
         BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
         archive.setSize(attrs.size());
         archive.setModifiedAt(LocalDateTime.ofInstant(attrs.lastModifiedTime().toInstant(), ZoneId.systemDefault()));
+        archive.setComment(engine.readComment(path));
         archive.setRoot(engine.list(path));
     }
 

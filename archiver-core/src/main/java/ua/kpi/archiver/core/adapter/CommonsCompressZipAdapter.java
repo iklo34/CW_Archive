@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.zip.CRC32;
 
@@ -184,14 +185,46 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         };
     }
 
-    /** Коментар архіву ZIP або {@code null}. */
-    static String readComment(Path archive) throws IOException {
+    /** Коментар архіву ZIP читається через {@code java.util.zip}, бо Commons Compress його не надає. */
+    @Override
+    public String readComment(Path archive) throws IOException {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile(), StandardCharsets.UTF_8)) {
             return zip.getComment();
         }
     }
 
-    private static void copyComment(Path archive, ZipArchiveOutputStream out) throws IOException {
+    /** Переписує центральний каталог з новими датами, правами й коментарем; стиснуті дані копіюються як є. */
+    @Override
+    public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
+                               CancellationToken token) throws IOException {
+        try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            if (comment != null && !comment.isEmpty()) {
+                out.setComment(comment);
+            }
+            for (ZipArchiveEntry e : Collections.list(zip.getEntries())) {
+                token.throwIfCancelled();
+                ZipArchiveEntry copy = new ZipArchiveEntry(e);
+                Optional<ArchiveEntry> model = root.find(ArchiveEntry.normalize(e.getName()));
+                if (model.isPresent()) {
+                    ArchiveEntry m = model.get();
+                    if (m.getModifiedAt() != null) {
+                        copy.setLastModifiedTime(EntrySupport.toFileTime(m.getModifiedAt()));
+                    }
+                    String attrs = m.getAttributes();
+                    if (ArchiveEntry.isValidPosixAttributes(attrs)
+                            && !attrs.equals(EntrySupport.posixString(e.getUnixMode()))) {
+                        int type = e.isDirectory() ? 0040000 : 0100000;
+                        copy.setUnixMode(type | EntrySupport.parsePosix(attrs));
+                    }
+                }
+                try (InputStream raw = zip.getRawInputStream(e)) {
+                    out.addRawArchiveEntry(copy, raw);
+                }
+            }
+        }
+    }
+
+    private void copyComment(Path archive, ZipArchiveOutputStream out) throws IOException {
         String comment = readComment(archive);
         if (comment != null) {
             out.setComment(comment);
