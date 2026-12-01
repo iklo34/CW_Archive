@@ -1,0 +1,55 @@
+package ua.kpi.archiver.ui;
+
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
+import ua.kpi.archiver.ui.controller.MainController;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/** Головний клас JavaFX-застосунку: створює фасад і відкриває головне вікно. */
+public class ArchiverApp extends Application {
+
+    private ArchiveManagerFacade facade;
+
+    @Override
+    public void init() {
+        // Службові повідомлення Flyway не потрібні користувачу.
+        Logger.getLogger("org.flywaydb").setLevel(Level.WARNING);
+        facade = ArchiveManagerFacade.openDefault();
+    }
+
+    @Override
+    public void start(Stage stage) throws IOException {
+        FXMLLoader loader = Views.loader("main.fxml");
+        loader.setControllerFactory(type -> new MainController(facade));
+        Parent root = loader.load();
+        MainController controller = loader.getController();
+
+        Scene scene = new Scene(root, 1100, 700);
+        scene.getStylesheets().add(Objects.requireNonNull(
+                ArchiverApp.class.getResource("css/app.css")).toExternalForm());
+        stage.setScene(scene);
+        stage.setTitle("Архіватор");
+        stage.setMinWidth(800);
+        stage.setMinHeight(500);
+        controller.attach(stage);
+        stage.show();
+
+        List<String> args = getParameters().getUnnamed();
+        if (!args.isEmpty()) {
+            controller.openArchive(java.nio.file.Path.of(args.getFirst()));
+        }
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}

@@ -14,7 +14,7 @@ import java.util.function.Function;
  * Журнал операцій (ФВ-11): кожна операція фасаду пишеться як «виконується», а після завершення —
  * з результатом, часом і зрозумілим описом помилки.
  */
-class OperationJournal {
+public class OperationJournal {
 
     @FunctionalInterface
     interface Operation<T> {
@@ -64,7 +64,7 @@ class OperationJournal {
     }
 
     /** Повідомлення про помилку зрозумілою мовою для журналу й UI. */
-    static String describe(Throwable e) {
+    public static String describe(Throwable e) {
         String message = e.getMessage();
         return switch (e) {
             case java.nio.file.NoSuchFileException n -> "Файл не знайдено: " + message;

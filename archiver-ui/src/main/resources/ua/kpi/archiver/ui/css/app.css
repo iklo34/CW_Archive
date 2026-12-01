@@ -1,0 +1,43 @@
+.root {
+    -fx-font-family: "Segoe UI", "Noto Sans", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.status-bar {
+    -fx-background-color: -fx-box-border, derive(-fx-background, 4%);
+    -fx-background-insets: 0, 1 0 0 0;
+}
+
+.table-column.number {
+    -fx-alignment: CENTER-RIGHT;
+}
+
+.placeholder {
+    -fx-text-fill: derive(-fx-text-base-color, 45%);
+    -fx-font-size: 14px;
+}
+
+.table-row-cell.folder-row .text {
+    -fx-font-weight: bold;
+}
+
+.drop-target {
+    -fx-border-color: #3c7fb1;
+    -fx-border-width: 2;
+    -fx-border-style: dashed;
+}
+
+.result-ok {
+    -fx-text-fill: #2e7d32;
+    -fx-font-weight: bold;
+}
+
+.result-bad {
+    -fx-text-fill: #c62828;
+    -fx-font-weight: bold;
+}
+
+.dialog-grid {
+    -fx-hgap: 10;
+    -fx-vgap: 8;
+}

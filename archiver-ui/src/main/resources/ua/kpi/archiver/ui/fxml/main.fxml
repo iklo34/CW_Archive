@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="ua.kpi.archiver.ui.controller.MainController" styleClass="main">
+    <top>
+        <VBox>
+            <MenuBar>
+                <Menu text="Файл">
+                    <MenuItem text="Створити архів…" onAction="#onCreate" accelerator="Shortcut+N"/>
+                    <MenuItem text="Відкрити архів…" onAction="#onOpen" accelerator="Shortcut+O"/>
+                    <Menu fx:id="recentMenu" text="Нещодавні архіви"/>
+                    <MenuItem text="Об'єднати частини…" onAction="#onMerge"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Вихід" onAction="#onExit"/>
+                </Menu>
+                <Menu text="Архів">
+                    <MenuItem fx:id="metadataMenuItem" text="Властивості й метадані…" onAction="#onMetadata"/>
+                </Menu>
+                <Menu text="Сервіс">
+                    <MenuItem text="Історія операцій" onAction="#onHistory"/>
+                    <MenuItem text="Налаштування…" onAction="#onSettings"/>
+                </Menu>
+            </MenuBar>
+            <ToolBar>
+                <Button fx:id="createButton" text="Створити" onAction="#onCreate">
+                    <tooltip><Tooltip text="Створити новий архів з файлів і папок (Ctrl+N)"/></tooltip>
+                </Button>
+                <Button fx:id="openButton" text="Відкрити" onAction="#onOpen">
+                    <tooltip><Tooltip text="Відкрити архів .zip, .tar.gz, .rar або .ace (Ctrl+O)"/></tooltip>
+                </Button>
+                <Separator/>
+                <Button fx:id="addButton" text="Додати" onAction="#onAdd">
+                    <tooltip><Tooltip text="Додати файли або папки у відкриту папку архіву"/></tooltip>
+                </Button>
+                <Button fx:id="deleteButton" text="Видалити" onAction="#onDelete">
+                    <tooltip><Tooltip text="Видалити вибрані записи з архіву (Delete)"/></tooltip>
+                </Button>
+                <Button fx:id="extractButton" text="Розпакувати" onAction="#onExtract">
+                    <tooltip><Tooltip text="Розпакувати вибрані записи або весь архів"/></tooltip>
+                </Button>
+                <Separator/>
+                <Button fx:id="testButton" text="Тестувати" onAction="#onTest">
+                    <tooltip><Tooltip text="Перевірити архів на пошкодження"/></tooltip>
+                </Button>
+                <Button fx:id="checksumButton" text="Контрольна сума" onAction="#onChecksum">
+                    <tooltip><Tooltip text="Обчислити CRC-32, MD5 або SHA-256 і порівняти з еталоном"/></tooltip>
+                </Button>
+                <Button fx:id="splitButton" text="Розбити" onAction="#onSplit">
+                    <tooltip><Tooltip text="Розбити архів на частини заданого розміру"/></tooltip>
+                </Button>
+                <Button fx:id="shareButton" text="Поділитися" onAction="#onShare">
+                    <tooltip><Tooltip text="Надати архів у спільний доступ вузлам локальної мережі"/></tooltip>
+                </Button>
+            </ToolBar>
+        </VBox>
+    </top>
+    <center>
+        <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE">
+            <Tab text="Архів">
+                <SplitPane dividerPositions="0.25">
+                    <TreeView fx:id="folderTree" minWidth="160"/>
+                    <TableView fx:id="entryTable">
+                        <columns>
+                            <TableColumn fx:id="nameColumn" text="Ім'я" prefWidth="320"/>
+                            <TableColumn fx:id="sizeColumn" text="Розмір" prefWidth="100" styleClass="number"/>
+                            <TableColumn fx:id="packedColumn" text="Стиснутий розмір" prefWidth="130" styleClass="number"/>
+                            <TableColumn fx:id="modifiedColumn" text="Змінено" prefWidth="140"/>
+                            <TableColumn fx:id="crcColumn" text="CRC-32" prefWidth="100"/>
+                        </columns>
+                        <placeholder>
+                            <Label fx:id="placeholder" styleClass="placeholder"
+                                   text="Відкрийте архів або перетягніть його сюди"/>
+                        </placeholder>
+                    </TableView>
+                </SplitPane>
+            </Tab>
+            <Tab fx:id="networkTab" text="Мережа"/>
+        </TabPane>
+    </center>
+    <bottom>
+        <HBox styleClass="status-bar" spacing="8" alignment="CENTER_LEFT">
+            <padding><Insets top="4" right="8" bottom="4" left="8"/></padding>
+            <Label fx:id="statusLabel" text="Готово"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <ProgressBar fx:id="progressBar" prefWidth="220" visible="false"/>
+            <Button fx:id="cancelButton" text="Скасувати" visible="false">
+                <tooltip><Tooltip text="Скасувати поточну операцію"/></tooltip>
+            </Button>
+        </HBox>
+    </bottom>
+</BorderPane>
