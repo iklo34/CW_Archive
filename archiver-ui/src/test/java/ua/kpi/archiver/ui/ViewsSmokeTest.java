@@ -4,6 +4,11 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TreeView;
+import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -19,24 +24,28 @@ import ua.kpi.archiver.ui.controller.HistoryController;
 import ua.kpi.archiver.ui.controller.MainController;
 import ua.kpi.archiver.ui.controller.NetworkController;
 import ua.kpi.archiver.ui.controller.SettingsController;
-import ua.kpi.archiver.ui.dialog.ChecksumDialog;
-import ua.kpi.archiver.ui.dialog.CreateArchiveDialog;
-import ua.kpi.archiver.ui.dialog.MetadataDialog;
-import ua.kpi.archiver.ui.dialog.SplitDialog;
+import ua.kpi.archiver.ui.controller.ChecksumDialogController;
+import ua.kpi.archiver.ui.controller.CreateArchiveDialogController;
+import ua.kpi.archiver.ui.controller.MetadataDialogController;
+import ua.kpi.archiver.ui.controller.SplitDialogController;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Перевіряє, що головне вікно завантажується з FXML (усі обробники й поля зв'язані)
- * і що діалоги будуються для реального архіву. Пропускається без графічного середовища.
+ * Перевіряє, що головне вікно відкриває архів, вмикає доречні команди, а діалоги будуються для реального архіву. Пропускається без графічного середовища.
  */
 class ViewsSmokeTest {
 
@@ -55,61 +64,106 @@ class ViewsSmokeTest {
     }
 
     @Test
-    void mainWindowAndDialogsBuild(@TempDir Path dir) throws Exception {
+    void mainWindowOpensArchiveAndDialogsBuild(@TempDir Path dir) throws Exception {
         assumeTrue(started, "Немає графічного середовища");
         ArchiveManagerFacade facade = new ArchiveManagerFacade(Database.open(dir.resolve("db/archiver.db")));
-        Path source = Files.writeString(dir.resolve("a.txt"), "hello ".repeat(1000));
-        Archive archive = facade.createArchive(dir.resolve("test.zip"), ArchiveFormat.ZIP, List.of(source),
+        facade.getSettings().setPeerName("Мій ПК");
+        facade.getSettings().setDefaultFolder(dir);
+        facade.getSettings().setDownloadFolder(dir);
+        Path source = Files.createDirectories(dir.resolve("Курсова"));
+        Files.writeString(source.resolve("записка.txt"), "hello ".repeat(20_000));
+        Files.writeString(source.resolve("схема.sql"), "SELECT 1;".repeat(300));
+        Files.writeString(Files.createDirectories(source.resolve("docs")).resolve("опис.md"), "# Опис");
+        Archive archive = facade.createArchive(dir.resolve("Курсова.zip"), ArchiveFormat.ZIP, List.of(source),
                 CreateOptions.defaults(), ProgressListener.NONE, CancellationToken.NONE);
+        facade.share(archive);
+        facade.test(archive, ProgressListener.NONE, CancellationToken.NONE);
 
-        onFxThread(() -> {
-            FXMLLoader loader = Views.loader("main.fxml");
-            loader.setControllerFactory(type -> type == NetworkController.class
-                    ? new NetworkController(facade) : new MainController(facade));
+        FXMLLoader loader = Views.loader("main.fxml");
+        loader.setControllerFactory(type -> type == NetworkController.class
+                ? new NetworkController(facade) : new MainController(facade));
+        Stage stage = onFxThread(() -> {
             Parent root = loader.load();
-            Stage stage = new Stage();
-            stage.setScene(new Scene(root));
+            Stage window = new Stage();
+            Scene scene = new Scene(root, 1100, 700);
+            scene.getStylesheets().add(ArchiverApp.class.getResource("css/app.css").toExternalForm());
+            window.setScene(scene);
             MainController controller = loader.getController();
-            controller.attach(stage);
-            assertNotNull(controller);
+            controller.attach(window);
+            window.show();
+            controller.openArchive(archive.getPath());
+            return window;
+        });
 
-            var caps = new EnumMap<ArchiveFormat, ua.kpi.archiver.core.format.FormatCapabilities>(ArchiveFormat.class);
-            for (ArchiveFormat f : ArchiveFormat.values()) {
-                caps.put(f, facade.capabilities(f));
-            }
-            assertNotNull(new CreateArchiveDialog(stage, caps, List.of(source), dir, 6).getDialogPane());
-            assertNotNull(new ChecksumDialog(stage, archive).getDialogPane());
-            assertNotNull(new SplitDialog(stage, archive).getDialogPane());
-            assertNotNull(new MetadataDialog(stage, archive, facade.statistics(archive),
-                    facade.capabilities(ArchiveFormat.ZIP), List.of()).getDialogPane());
+        TableView<?> table = (TableView<?>) loader.getNamespace().get("entryTable");
+        TreeView<?> tree = (TreeView<?>) loader.getNamespace().get("folderTree");
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (onFxThread(() -> table.getItems().isEmpty()) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50);
+        }
+        onFxThread(() -> {
+            assertEquals(1, table.getItems().size());
+            assertEquals("Архіватор — Курсова.zip", stage.getTitle());
+            tree.getRoot().getChildren().getFirst().setExpanded(true);
+            tree.getSelectionModel().select(1);
+            assertEquals(3, table.getItems().size());
+            assertFalse(((Button) loader.getNamespace().get("addButton")).isDisabled());
+            assertTrue(((Button) loader.getNamespace().get("deleteButton")).isDisabled(), "нічого не вибрано");
+            table.getSelectionModel().select(0);
+            assertFalse(((Button) loader.getNamespace().get("deleteButton")).isDisabled());
+            return null;
+        });
+        // Даємо таблиці відмалювати рядки перед знімком.
+        Thread.sleep(300);
+        onFxThread(() -> {
+            snapshot(stage.getScene(), "main");
+            ((TabPane) loader.getNamespace().get("tabs")).getSelectionModel().select(1);
+            snapshot(stage.getScene(), "network");
+            snapshot(new CreateArchiveDialogController(stage, facade::capabilities, w -> { }, List.of(source), dir, 6)
+                    .getDialogPane().getScene(), "create");
+            ChecksumDialogController checksum = new ChecksumDialogController(stage, archive, facade, (a, e) -> { });
+            snapshot(checksum.getDialogPane().getScene(), "checksum");
+            snapshot(new SplitDialogController(stage, archive).getDialogPane().getScene(), "split");
+            snapshot(new MetadataDialogController(stage, archive, facade.statistics(archive),
+                    facade.capabilities(ArchiveFormat.ZIP), List.of()).getDialogPane().getScene(), "metadata");
             Parent history = Views.load("history.fxml", new HistoryController(facade));
+            snapshot(Views.window(stage, "Історія", history).getScene(), "history");
             Parent settings = Views.load("settings.fxml", new SettingsController(facade, () -> { }));
-            assertNotNull(history);
-            assertNotNull(settings);
+            snapshot(Views.window(stage, "Налаштування", settings).getScene(), "settings");
+            stage.close();
             return null;
         });
     }
 
-    private interface FxAction {
-        Object run() throws Exception;
+    /** З {@code -Dscreenshots=папка} зберігає зображення для інструкції користувача. */
+    private static void snapshot(Scene scene, String name) throws Exception {
+        String folder = System.getProperty("screenshots");
+        if (folder == null) {
+            return;
+        }
+        WritableImage image = scene.snapshot(null);
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                out.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+            }
+        }
+        Files.createDirectories(Path.of(folder));
+        ImageIO.write(out, "png", Path.of(folder, name + ".png").toFile());
     }
 
-    private static void onFxThread(FxAction action) throws Exception {
-        CompletableFuture<Object> result = new CompletableFuture<>();
-        Platform.runLater(() -> {
-            try {
-                result.complete(action.run());
-            } catch (Throwable e) {
-                result.completeExceptionally(e);
-            }
-        });
+    private static <T> T onFxThread(Callable<T> action) throws Exception {
+        FutureTask<T> task = new FutureTask<>(action);
+        Platform.runLater(task);
         try {
-            result.get(30, TimeUnit.SECONDS);
-        } catch (java.util.concurrent.ExecutionException e) {
-            if (e.getCause() instanceof Exception ex) {
-                throw ex;
+            return task.get(30, TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof Error error) {
+                throw error;
             }
-            throw e;
+            throw (Exception) e.getCause();
         }
     }
 }

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<GridPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" styleClass="dialog-grid"
+          prefWidth="680">
+    <columnConstraints>
+        <ColumnConstraints minWidth="175"/>
+        <ColumnConstraints hgrow="ALWAYS"/>
+    </columnConstraints>
+    <Label text="Що архівувати:" GridPane.rowIndex="0"/>
+    <HBox spacing="6" GridPane.rowIndex="0" GridPane.columnIndex="1">
+        <ListView fx:id="sources" prefHeight="150" HBox.hgrow="ALWAYS" onKeyPressed="#onSourceKey"
+                  onDragOver="#onDragOver" onDragDropped="#onDragDropped">
+            <placeholder><Label text="Додайте файли або перетягніть їх сюди"/></placeholder>
+        </ListView>
+        <VBox spacing="6" minWidth="90">
+            <Button text="Файли…" maxWidth="Infinity" onAction="#onAddFiles"/>
+            <Button text="Папку…" maxWidth="Infinity" onAction="#onAddFolder"/>
+            <Button fx:id="removeButton" text="Прибрати" maxWidth="Infinity" onAction="#onRemove"/>
+        </VBox>
+    </HBox>
+    <Label text="Формат:" GridPane.rowIndex="1"/>
+    <VBox spacing="4" GridPane.rowIndex="1" GridPane.columnIndex="1">
+        <ComboBox fx:id="format" maxWidth="Infinity"/>
+        <Label fx:id="toolHint" styleClass="result-bad" wrapText="true"/>
+        <Button fx:id="settingsButton" text="Вказати шлях до утиліти…" onAction="#onSettings"/>
+    </VBox>
+    <Label text="Файл архіву:" GridPane.rowIndex="2"/>
+    <HBox spacing="6" GridPane.rowIndex="2" GridPane.columnIndex="1">
+        <TextField fx:id="target" HBox.hgrow="ALWAYS"/>
+        <Button text="Огляд…" onAction="#onBrowse"/>
+    </HBox>
+    <Label text="Рівень стиснення:" GridPane.rowIndex="3"/>
+    <VBox spacing="2" GridPane.rowIndex="3" GridPane.columnIndex="1">
+        <Slider fx:id="level" min="0" max="9" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
+                showTickMarks="true" showTickLabels="true"/>
+        <Label fx:id="levelHint"/>
+    </VBox>
+    <CheckBox fx:id="split" text="Розбити на частини" GridPane.rowIndex="4"/>
+    <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="4" GridPane.columnIndex="1">
+        <ComboBox fx:id="partSize" editable="true" prefWidth="130"/>
+        <Label fx:id="partHint" styleClass="result-bad"/>
+    </HBox>
+    <Label text="Коментар:" GridPane.rowIndex="5"/>
+    <TextArea fx:id="comment" prefRowCount="3" promptText="Необов'язковий коментар до архіву"
+              GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+</GridPane>

@@ -32,6 +32,7 @@ import javafx.scene.input.TransferMode;
 import javafx.geometry.Side;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
@@ -49,19 +50,13 @@ import ua.kpi.archiver.ui.Alerts;
 import ua.kpi.archiver.ui.Formats;
 import ua.kpi.archiver.ui.TaskRunner;
 import ua.kpi.archiver.ui.Views;
-import ua.kpi.archiver.ui.dialog.ChecksumDialog;
-import ua.kpi.archiver.ui.dialog.CreateArchiveDialog;
-import ua.kpi.archiver.ui.dialog.MetadataDialog;
-import ua.kpi.archiver.ui.dialog.SplitDialog;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 /** Контролер головного вікна: панель інструментів, дерево папок архіву, таблиця записів і команди. */
 public class MainController {
@@ -335,14 +330,6 @@ public class MainController {
                 Formats.size(stats.getTotalSize()), Formats.size(archive.getSize())));
     }
 
-    private Map<ArchiveFormat, FormatCapabilities> allCapabilities() {
-        Map<ArchiveFormat, FormatCapabilities> result = new EnumMap<>(ArchiveFormat.class);
-        for (ArchiveFormat format : ArchiveFormat.values()) {
-            result.put(format, facade.capabilities(format));
-        }
-        return result;
-    }
-
     // ---- Створення й відкриття ----
 
     @FXML
@@ -352,17 +339,21 @@ public class MainController {
 
     private void createArchive(List<Path> sources) {
         Path folder = sources.isEmpty() ? facade.getSettings().getDefaultFolder() : null;
-        new CreateArchiveDialog(stage, allCapabilities(), sources, folder, facade.getSettings().getCompressionLevel())
-                .ask()
-                .ifPresent(request -> {
-                    if (Files.exists(request.target()) && !Alerts.confirm(stage, "Файл уже існує",
-                            request.target() + "\n\nЗамінити його новим архівом?")) {
-                        return;
-                    }
-                    tasks.run("Створення " + request.target().getFileName(), (listener, token) ->
-                            facade.createArchive(request.target(), request.format(), request.sources(),
-                                    request.options(), listener, token), this::showArchive);
-                });
+        new CreateArchiveDialogController(stage, facade::capabilities, this::openSettings, sources, folder,
+                facade.getSettings().getCompressionLevel()).showAndWait().ifPresent(request -> {
+            if (Files.exists(request.target()) && !Alerts.confirm(stage, "Файл уже існує",
+                    request.target() + "\n\nЗамінити його новим архівом?")) {
+                return;
+            }
+            tasks.run("Створення " + request.target().getFileName(), (listener, token) ->
+                    facade.createArchive(request.target(), request.format(), request.sources(),
+                            request.options(), listener, token), created -> {
+                showArchive(created);
+                if (request.partSize() > 0 && request.partSize() < created.getSize()) {
+                    splitArchive(created, request.partSize(), SplitDialogController.partsFolder(created.getPath()));
+                }
+            });
+        });
     }
 
     @FXML
@@ -499,7 +490,7 @@ public class MainController {
     private void onMetadata() {
         FormatCapabilities caps = facade.capabilities(archive.getFormat());
         List<String> selected = selectedPaths();
-        new MetadataDialog(stage, archive, facade.statistics(archive), caps, selected).ask()
+        new MetadataDialogController(stage, archive, facade.statistics(archive), caps, selected).showAndWait()
                 .ifPresent(change -> {
                     Archive target = archive;
                     String folder = currentFolder();
@@ -537,12 +528,14 @@ public class MainController {
     @FXML
     private void onChecksum() {
         Archive target = archive;
-        new ChecksumDialog(stage, target).ask().ifPresent(request ->
-                tasks.run("Обчислення " + request.algorithm().displayName(),
-                        (listener, token) -> facade.computeChecksum(target, request.algorithm(),
-                                request.expected(), listener, token),
-                        record -> ChecksumDialog.showResult(stage, target, record,
-                                facade.entryChecksumManifest(target))));
+        ChecksumDialogController[] dialog = new ChecksumDialogController[1];
+        dialog[0] = new ChecksumDialogController(stage, target, facade, (algorithm, expected) ->
+                tasks.run("Обчислення " + algorithm.displayName(),
+                        (listener, token) -> facade.computeChecksum(target, algorithm, expected, listener, token),
+                        record -> dialog[0].showResult(record), error -> dialog[0].showError(error)));
+        // Не блокує головне вікно, щоб обчислення можна було скасувати в рядку стану.
+        dialog[0].initModality(Modality.NONE);
+        dialog[0].show();
     }
 
     // ---- Томи ----
@@ -550,14 +543,17 @@ public class MainController {
     @FXML
     private void onSplit() {
         Archive target = archive;
-        new SplitDialog(stage, target).ask().ifPresent(request ->
-                tasks.run("Розбиття " + target.getName(),
-                        (listener, token) -> facade.split(target, request.partSize(), request.destination(),
-                                listener, token),
-                        parts -> Alerts.info(stage, "Архів розбито на частин: " + parts.size(),
-                                String.join("\n", parts.stream()
-                                        .map(p -> p.path().getFileName() + " — " + Formats.size(p.size()))
-                                        .toList()))));
+        new SplitDialogController(stage, target).showAndWait().ifPresent(request ->
+                splitArchive(target, request.partSize(), request.destination()));
+    }
+
+    private void splitArchive(Archive target, long partSize, Path destination) {
+        tasks.run("Розбиття " + target.getName(),
+                (listener, token) -> facade.split(target, partSize, destination, listener, token),
+                parts -> Alerts.info(stage, "Архів розбито на частин: " + parts.size(),
+                        destination + "\n\n" + String.join("\n", parts.stream().limit(20)
+                                .map(p -> p.path().getFileName() + " — " + Formats.size(p.size()))
+                                .toList()) + (parts.size() > 20 ? "\n…" : "")));
     }
 
     @FXML
@@ -686,7 +682,11 @@ public class MainController {
 
     @FXML
     private void onSettings() {
-        Views.window(stage, "Налаштування", Views.load("settings.fxml", new SettingsController(facade, () -> {
+        openSettings(stage);
+    }
+
+    private void openSettings(Window owner) {
+        Views.window(owner, "Налаштування", Views.load("settings.fxml", new SettingsController(facade, () -> {
             networkController.restart();
             updateCommands();
         }))).showAndWait();

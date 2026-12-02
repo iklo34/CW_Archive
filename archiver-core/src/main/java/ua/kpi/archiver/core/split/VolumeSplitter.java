@@ -8,6 +8,7 @@ import ua.kpi.archiver.core.progress.ProgressTracker;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -140,6 +141,25 @@ public final class VolumeSplitter {
             return m.group(1) + ".zip";
         }
         return name;
+    }
+
+    /**
+     * Перевіряє, що в папці немає файлів, які розбиття перезаписало б, а скасування — видалило.
+     *
+     * @throws FileAlreadyExistsException якщо знайдено чужий том або архів з таким самим ім'ям
+     */
+    public static void checkNoVolumes(Path archive, Path destDir) throws IOException {
+        if (!Files.isDirectory(destDir)) {
+            return;
+        }
+        String name = archive.getFileName().toString();
+        try (Stream<Path> files = Files.list(destDir)) {
+            for (Path file : files.toList()) {
+                if (mergedName(file).equalsIgnoreCase(name) && !Files.isSameFile(file, archive)) {
+                    throw new FileAlreadyExistsException(file.toString());
+                }
+            }
+        }
     }
 
     /** Формат архіву, до якого належить том: {@code a.tar.gz.003} → TAR_GZ, {@code a.part2.rar} → RAR, {@code a.z01} → ZIP. */

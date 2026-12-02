@@ -120,6 +120,7 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
     public List<ArchiveVolume> split(Archive archive, long partSize, Path destination,
                                      ProgressListener listener, CancellationToken token) throws IOException {
         require(capabilities().split(), "розбиття на частини");
+        VolumeSplitter.checkNoVolumes(archive.getPath(), destination);
         List<Path> parts = engine.split(archive.getPath(), destination, partSize, listener, token);
         long archiveId = archive.getId() == null ? 0 : archive.getId();
         ChecksumStrategy sha256 = new Sha256Strategy();

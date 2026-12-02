@@ -1,4 +1,4 @@
-package ua.kpi.archiver.ui.dialog;
+package ua.kpi.archiver.ui.controller;
 
 import javafx.beans.binding.Bindings;
 import javafx.scene.control.ButtonType;
@@ -17,6 +17,7 @@ import ua.kpi.archiver.core.format.MetadataChange;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.ArchiveEntry;
 import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
+import ua.kpi.archiver.ui.DialogSupport;
 import ua.kpi.archiver.ui.Formats;
 
 import java.time.LocalDate;
@@ -26,17 +27,16 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * Властивості архіву й редагування метаданих (ФВ-06): коментар архіву, дата зміни
  * та POSIX-права вибраних записів (або всіх, якщо нічого не вибрано).
  */
-public final class MetadataDialog extends Dialog<MetadataChange> {
+public final class MetadataDialogController extends Dialog<MetadataChange> {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm[:ss]");
 
-    public MetadataDialog(Window owner, Archive archive, SizeStatisticsVisitor stats,
+    public MetadataDialogController(Window owner, Archive archive, SizeStatisticsVisitor stats,
                           FormatCapabilities capabilities, List<String> selection) {
         ButtonType ok = DialogSupport.setUp(this, owner, "Властивості архіву", archive.getName(), "Зберегти");
 
@@ -111,10 +111,6 @@ public final class MetadataDialog extends Dialog<MetadataChange> {
             String attrs = changeAttributes.isSelected() ? attributes.getText() : null;
             return new MetadataChange(newComment, selection, modifiedAt, attrs);
         });
-    }
-
-    public Optional<MetadataChange> ask() {
-        return showAndWait();
     }
 
     private static TextField selectable(String text) {

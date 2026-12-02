@@ -1,4 +1,4 @@
-package ua.kpi.archiver.ui.dialog;
+package ua.kpi.archiver.ui;
 
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -15,15 +15,15 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /** Спільні заготовки для діалогів: кнопки українською, сітка «підпис — поле», розбір шляхів. */
-final class DialogSupport {
+public final class DialogSupport {
 
-    static final ButtonType CANCEL = new ButtonType("Скасувати", ButtonBar.ButtonData.CANCEL_CLOSE);
+    public static final ButtonType CANCEL = new ButtonType("Скасувати", ButtonBar.ButtonData.CANCEL_CLOSE);
 
     private DialogSupport() {
     }
 
     /** Налаштовує заголовок, власника, стилі й кнопки; повертає кнопку підтвердження. */
-    static ButtonType setUp(Dialog<?> dialog, Window owner, String title, String header, String okText) {
+    public static ButtonType setUp(Dialog<?> dialog, Window owner, String title, String header, String okText) {
         dialog.initOwner(owner);
         dialog.setTitle(title);
         dialog.setHeaderText(header);
@@ -37,7 +37,7 @@ final class DialogSupport {
     }
 
     /** Сітка з двох колонок: підписи й поля, друга колонка розтягується. */
-    static GridPane grid() {
+    public static GridPane grid() {
         GridPane grid = new GridPane();
         grid.getStyleClass().add("dialog-grid");
         ColumnConstraints labels = new ColumnConstraints();
@@ -48,14 +48,14 @@ final class DialogSupport {
         return grid;
     }
 
-    static Label label(String text) {
+    public static Label label(String text) {
         Label label = new Label(text);
         label.setMinWidth(Label.USE_PREF_SIZE);
         return label;
     }
 
     /** Шлях із текстового поля або {@code null}, якщо поле порожнє чи шлях некоректний. */
-    static Path path(TextField field) {
+    public static Path path(TextField field) {
         String text = Objects.requireNonNullElse(field.getText(), "").strip();
         if (text.isEmpty()) {
             return null;

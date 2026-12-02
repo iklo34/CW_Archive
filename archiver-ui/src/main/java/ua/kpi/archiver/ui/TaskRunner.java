@@ -57,6 +57,15 @@ public final class TaskRunner {
      * @param onSuccess дія в потоці JavaFX після успішного завершення
      */
     public <T> void run(String title, Work<T> work, Consumer<T> onSuccess) {
+        run(title, work, onSuccess, error -> {
+            if (!(error instanceof CancellationException)) {
+                Alerts.error(owner.get(), title + ": не вдалося виконати", error);
+            }
+        });
+    }
+
+    /** Варіант із власною обробкою помилки; скасування теж передається як {@link CancellationException}. */
+    public <T> void run(String title, Work<T> work, Consumer<T> onSuccess, Consumer<Throwable> onFailure) {
         if (busy.get()) {
             return;
         }
@@ -93,12 +102,8 @@ public final class TaskRunner {
         });
         task.setOnFailed(e -> {
             Throwable error = task.getException();
-            if (error instanceof CancellationException) {
-                finish(title + ": скасовано");
-            } else {
-                finish(title + ": помилка");
-                Alerts.error(owner.get(), title + " не вдалося", error);
-            }
+            finish(title + (error instanceof CancellationException ? ": скасовано" : ": помилка"));
+            onFailure.accept(error);
         });
 
         Thread.ofVirtual().name("archiver-task").start(task);
