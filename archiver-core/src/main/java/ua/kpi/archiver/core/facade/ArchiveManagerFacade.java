@@ -12,7 +12,12 @@ import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.model.ArchiveVolume;
 import ua.kpi.archiver.core.model.ChecksumAlgorithm;
 import ua.kpi.archiver.core.model.ChecksumRecord;
+import ua.kpi.archiver.core.model.Direction;
 import ua.kpi.archiver.core.model.OperationLog;
+import ua.kpi.archiver.core.model.OperationStatus;
+import ua.kpi.archiver.core.model.Peer;
+import ua.kpi.archiver.core.model.RemoteArchive;
+import ua.kpi.archiver.core.model.TransferSession;
 import ua.kpi.archiver.core.model.OperationType;
 import ua.kpi.archiver.core.model.SharedArchive;
 import ua.kpi.archiver.core.model.TestResult;
@@ -27,6 +32,10 @@ import ua.kpi.archiver.core.repository.JdbcArchiveRepository;
 import ua.kpi.archiver.core.repository.JdbcArchiveVolumeRepository;
 import ua.kpi.archiver.core.repository.JdbcChecksumRecordRepository;
 import ua.kpi.archiver.core.repository.JdbcOperationLogRepository;
+import ua.kpi.archiver.core.repository.JdbcPeerRepository;
+import ua.kpi.archiver.core.repository.JdbcTransferSessionRepository;
+import ua.kpi.archiver.core.repository.PeerRepository;
+import ua.kpi.archiver.core.repository.TransferSessionRepository;
 import ua.kpi.archiver.core.repository.JdbcSettingsRepository;
 import ua.kpi.archiver.core.repository.JdbcSharedArchiveRepository;
 import ua.kpi.archiver.core.repository.JdbcTestResultRepository;
@@ -41,11 +50,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 
 /**
  * Єдина точка входу для UI (Facade). Приховує вибір стратегії формату, обчислення контрольних сум,
@@ -62,9 +74,12 @@ public class ArchiveManagerFacade {
     private final TestResultRepository testResults;
     private final OperationLogRepository logs;
     private final SharedArchiveRepository shared;
+    private final PeerRepository peers;
+    private final TransferSessionRepository transfers;
     private final AppSettings settings;
     private final OperationJournal journal;
     private volatile ArchiveStrategyProvider strategies;
+    private volatile PeerTransport transport;
 
     public ArchiveManagerFacade(Database database) {
         this.database = database;
@@ -74,6 +89,8 @@ public class ArchiveManagerFacade {
         this.testResults = new JdbcTestResultRepository(database);
         this.logs = new JdbcOperationLogRepository(database);
         this.shared = new JdbcSharedArchiveRepository(database);
+        this.peers = new JdbcPeerRepository(database);
+        this.transfers = new JdbcTransferSessionRepository(database);
         this.settings = new AppSettings(new JdbcSettingsRepository(database));
         this.journal = new OperationJournal(logs);
         reloadTools();
@@ -295,6 +312,131 @@ public class ArchiveManagerFacade {
 
     public Optional<SharedEntry> findShared(long archiveId) {
         return sharedArchives().stream().filter(e -> e.archive().getId() == archiveId).findFirst();
+    }
+
+    // ---- P2P ----
+
+    /** Підключає мережевий транспорт (його створює модуль p2p під час запуску вузла). */
+    public void setTransport(PeerTransport transport) {
+        this.transport = transport;
+    }
+
+    /** Запам'ятовує вузол, знайдений у мережі, або оновлює його стан. */
+    public void savePeer(Peer peer) {
+        peers.save(peer);
+    }
+
+    public List<Peer> knownPeers() {
+        return peers.findAll();
+    }
+
+    /** Спільні архіви віддаленого вузла (ФВ-15). */
+    public List<RemoteArchive> remoteArchives(Peer peer) throws IOException {
+        return requireTransport().list(peer);
+    }
+
+    /**
+     * Завантажує архів з іншого вузла в папку (ФВ-15, ФВ-16). Дані пишуться в тимчасовий
+     * {@code .part}-файл, тож перерване завантаження наступного разу продовжується з місця обриву.
+     * Після передачі звіряється SHA-256; якщо файл пошкоджено, він завантажується повторно один раз.
+     *
+     * @return завантажений і відкритий архів
+     */
+    public Archive download(Peer peer, RemoteArchive remote, Path folder,
+                            ProgressListener listener, CancellationToken token) throws IOException {
+        PeerTransport net = requireTransport();
+        String name = safeFileName(remote.name());
+        ArchiveFormat format = ArchiveFormat.fromFileName(name).orElseThrow(() ->
+                new IOException("Непідтримуваний тип файлу: " + name));
+        Files.createDirectories(folder);
+        Path target = uniqueTarget(folder, name);
+        String sha = remote.sha256().toLowerCase(Locale.ROOT);
+        Path part = folder.resolve(".archiver-" + sha.substring(0, Math.min(16, sha.length())) + "-" + name + ".part");
+
+        peers.save(peer);
+        Archive record = new Archive(target, format);
+        record.setSize(remote.size());
+        record.setCreatedAt(LocalDateTime.now());
+        archives.save(record);
+        TransferSession session = transfers.save(new TransferSession(null, record.getId(), peer.peerId(),
+                Direction.DOWNLOAD, LocalDateTime.now(), 0, OperationStatus.IN_PROGRESS));
+
+        ChecksumStrategy sha256 = ChecksumStrategy.of(ChecksumAlgorithm.SHA256);
+        try {
+            journal.run(OperationType.DOWNLOAD, record.getId(), () -> {
+                net.download(peer, remote, part, listener, token);
+                if (!sha256.matches(sha, sha256.compute(part))) {
+                    // Пошкоджені дані не докачуються, а завантажуються заново.
+                    Files.deleteIfExists(part);
+                    net.download(peer, remote, part, listener, token);
+                    if (!sha256.matches(sha, sha256.compute(part))) {
+                        Files.deleteIfExists(part);
+                        throw new IOException("SHA-256 завантаженого файлу не збігається з очікуваною: "
+                                + "файл пошкоджено під час передачі");
+                    }
+                }
+                Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+                checksums.save(new ChecksumRecord(null, record.getId(), ChecksumAlgorithm.SHA256, sha,
+                        LocalDateTime.now(), true));
+                return target;
+            }, t -> "З вузла " + peer.name() + ": " + name + " (" + remote.size() + " Б), SHA-256 збігається");
+            transfers.save(session.withProgress(remote.size(), OperationStatus.SUCCESS));
+        } catch (CancellationException e) {
+            transfers.save(session.withProgress(sizeOf(part), OperationStatus.CANCELLED));
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            transfers.save(session.withProgress(sizeOf(part), OperationStatus.FAILED));
+            throw e;
+        }
+        return open(target);
+    }
+
+    public List<TransferSession> transferHistory(int limit) {
+        return transfers.findRecent(limit);
+    }
+
+    private PeerTransport requireTransport() {
+        PeerTransport net = transport;
+        if (net == null) {
+            throw new IllegalStateException("Мережевий модуль не запущено");
+        }
+        return net;
+    }
+
+    /** Лише ім'я файлу без шляху й недопустимих символів: ім'я приходить з мережі. */
+    static String safeFileName(String remoteName) {
+        String name = remoteName == null ? "" : remoteName.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1)
+                .replaceAll("[:*?\"<>|\\p{Cntrl}]", "_")
+                .strip();
+        while (name.startsWith(".")) {
+            name = name.substring(1);
+        }
+        if (name.isEmpty()) {
+            throw new IllegalArgumentException("Некоректне ім'я файлу від вузла: " + remoteName);
+        }
+        return name;
+    }
+
+    /** {@code a.zip}, якщо вільне, інакше {@code a (1).zip}, {@code a (2).zip}… */
+    private static Path uniqueTarget(Path folder, String name) {
+        Path target = folder.resolve(name);
+        String extension = ArchiveFormat.fromFileName(name)
+                .flatMap(f -> f.extensions().stream().filter(e -> name.toLowerCase(Locale.ROOT).endsWith(e)).findFirst())
+                .orElse("");
+        String base = name.substring(0, name.length() - extension.length());
+        for (int i = 1; Files.exists(target); i++) {
+            target = folder.resolve(base + " (" + i + ")" + extension);
+        }
+        return target;
+    }
+
+    private static long sizeOf(Path file) {
+        try {
+            return Files.exists(file) ? Files.size(file) : 0;
+        } catch (IOException e) {
+            return 0;
+        }
     }
 
     // ---- Історія ----
