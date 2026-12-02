@@ -1,0 +1,41 @@
+@startuml sequence-download
+title Завантаження архіву з іншого вузла
+actor Користувач as U
+participant NetworkController as C
+participant ArchiveManagerFacade as F
+participant PeerClient as N
+participant "PeerServer\n(віддалений вузол)" as S
+database SQLite as DB
+
+U -> C : вибрати вузол
+C -> F : remoteArchives(peer)
+F -> N : list(peer)
+N -> S : LIST
+S --> N : ARCHIVES n, (id, ім'я, розмір, SHA-256)
+N --> C : список
+U -> C : Завантажити
+C -> F : download(peer, remote, folder)
+F -> DB : TransferSession IN_PROGRESS
+F -> N : download(peer, remote, partFile)
+loop доки файл не повний (до 5 спроб)
+  N -> S : GET id offset (розмір .part)
+  S --> N : DATA length, байти файлу
+  N --> C : onProgress(done, total)
+  note right of N : після обриву повтор\nз новим offset
+end
+F -> F : SHA-256 файлу .part
+opt не збігається
+  F -> F : видалити .part
+  F -> N : download(...) ще раз
+  F -> F : SHA-256 ще раз
+end
+alt збігається
+  F -> F : перейменувати .part
+  F -> DB : ChecksumRecord, TransferSession SUCCESS
+  F -> F : open(target)
+  F --> C : Archive
+else помилка
+  F -> DB : TransferSession FAILED
+  F --> C : виняток
+end
+@enduml

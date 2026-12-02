@@ -1,0 +1,38 @@
+@startuml sequence-test
+title Тестування архіву
+actor Користувач as U
+participant MainController as C
+participant ArchiveManagerFacade as F
+participant ArchiveStrategy as S
+participant ArchiveEngine as E
+participant TestVisitor as V
+participant FolderEntry as D
+participant FileEntry as X
+participant EntryVerifier as R
+database SQLite as DB
+
+U -> C : Тестувати
+C -> F : test(archive, listener, token)
+F -> DB : журнал: IN_PROGRESS
+F -> S : test(...)
+S -> E : openVerifier(path)
+E --> S : EntryVerifier
+create V
+S -> V : new TestVisitor(verifier, ...)
+S -> D : accept(visitor)
+D -> V : visitFolder(this)
+loop для кожного файлу
+  D -> X : accept(visitor)
+  X -> V : visitFile(this)
+  V -> R : verify(file)
+  R --> V : null або причина пошкодження
+  V --> C : onProgress(done, total)
+end
+S -> V : toResult(archiveId)
+V --> S : TestResult
+S --> F : TestResult
+F -> DB : зберегти TestResult
+F -> DB : журнал: SUCCESS
+F --> C : TestResult
+C --> U : цілий / перелік пошкоджених
+@enduml

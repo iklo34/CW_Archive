@@ -1,0 +1,50 @@
+@startuml sequence-create
+title Створення архіву
+actor Користувач as U
+participant MainController as C
+participant TaskRunner as T
+participant ArchiveManagerFacade as F
+participant OperationJournal as J
+participant ArchiveStrategyProvider as P
+participant ArchiveStrategy as S
+participant TempFileWriter as W
+participant ArchiveEngine as E
+database SQLite as DB
+
+U -> C : Створити (файли, формат, рівень)
+C -> T : run(робота у фоні)
+activate T
+T -> F : createArchive(...)
+activate F
+F -> P : forFormat(format)
+P --> F : стратегія
+F -> J : run(CREATE)
+activate J
+J -> DB : журнал: IN_PROGRESS
+J -> S : create(...)
+activate S
+S -> W : write(target)
+W -> E : create(тимчасовий файл)
+loop для кожного блоку
+  E --> T : onProgress(done, total)
+end
+alt успіх
+  W -> W : замінити цільовий файл
+  S --> J : Archive
+  J -> DB : зберегти архів і SHA-256
+  J -> DB : журнал: SUCCESS
+  F --> T : Archive
+  T --> C : показати архів
+else скасування або помилка
+  W -> W : видалити тимчасовий файл
+  S --> J : виняток
+  deactivate S
+  J -> DB : журнал: CANCELLED / FAILED
+  J --> F : виняток
+  deactivate J
+  F --> T : виняток
+  deactivate F
+  T --> C : повідомлення
+  deactivate T
+end
+@enduml

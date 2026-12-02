@@ -1,0 +1,179 @@
+@startuml classes
+title Архіватор: діаграма класів
+hide empty members
+skinparam linetype ortho
+
+package "core.facade" {
+  class ArchiveManagerFacade <<Facade>> {
+    +createArchive(...): Archive
+    +open(path): Archive
+    +addEntries(...)
+    +deleteEntries(...)
+    +extract(...)
+    +editMetadata(...)
+    +test(...): TestResult
+    +computeChecksum(...): ChecksumRecord
+    +split(...): List<ArchiveVolume>
+    +merge(...): Archive
+    +share(archive): SharedArchive
+    +download(...): Archive
+  }
+  class OperationJournal
+  class AppSettings
+  interface PeerTransport {
+    +list(peer): List<RemoteArchive>
+    +download(...)
+  }
+}
+
+package "core.format" {
+  interface ArchiveStrategy <<Strategy>> {
+    +capabilities(): FormatCapabilities
+    +create(...)
+    +list(path): Archive
+    +extract(...)
+    +add(...)
+    +delete(...)
+    +test(...): TestResult
+    +split(...)
+    +merge(...)
+  }
+  abstract class EngineArchiveStrategy
+  class ZipStrategy
+  class TarGzStrategy
+  class RarStrategy
+  class AceStrategy
+  abstract class ArchiveStrategyFactory <<Factory Method>> {
+    +{abstract} createStrategy(): ArchiveStrategy
+  }
+  class ZipStrategyFactory
+  class TarGzStrategyFactory
+  class RarStrategyFactory
+  class AceStrategyFactory
+  class ArchiveStrategyProvider
+  class FormatCapabilities
+}
+
+package "core.adapter" {
+  interface ArchiveEngine <<Adapter>>
+  class CommonsCompressZipAdapter
+  class CommonsCompressTarGzAdapter
+  class RarCliAdapter
+  class UnaceCliAdapter
+  class ProcessRunner
+}
+
+package "core.checksum" {
+  interface ChecksumStrategy <<Strategy>>
+  class Crc32Strategy
+  abstract class MessageDigestStrategy
+  class Md5Strategy
+  class Sha256Strategy
+}
+
+package "core.model" {
+  class Archive
+  enum ArchiveFormat
+  abstract class ArchiveEntry <<Composite>> {
+    +{abstract} accept(ArchiveVisitor)
+  }
+  class FileEntry
+  class FolderEntry
+  class ArchiveVolume
+  class ChecksumRecord
+  class TestResult
+  class OperationLog
+  class SharedArchive
+  class TransferSession
+  class Peer
+}
+
+package "core.visitor" {
+  interface ArchiveVisitor <<Visitor>> {
+    +visitFile(FileEntry)
+    +visitFolder(FolderEntry)
+  }
+  class SizeStatisticsVisitor
+  class ChecksumVisitor
+  class TestVisitor
+  class MetadataEditVisitor
+}
+
+package "p2p" {
+  class PeerNode
+  class DiscoveryService
+  class PeerServer
+  interface SharedArchiveSource
+  class PeerClient
+}
+
+package "ui" {
+  class MainController
+  class NetworkController
+  class TaskRunner
+}
+
+EngineArchiveStrategy ..|> ArchiveStrategy
+ZipStrategy --|> EngineArchiveStrategy
+TarGzStrategy --|> EngineArchiveStrategy
+RarStrategy --|> EngineArchiveStrategy
+AceStrategy --|> EngineArchiveStrategy
+EngineArchiveStrategy o--> ArchiveEngine
+ArchiveStrategy ..> FormatCapabilities
+ZipStrategyFactory --|> ArchiveStrategyFactory
+TarGzStrategyFactory --|> ArchiveStrategyFactory
+RarStrategyFactory --|> ArchiveStrategyFactory
+AceStrategyFactory --|> ArchiveStrategyFactory
+ArchiveStrategyFactory ..> ArchiveStrategy : створює
+ArchiveStrategyProvider o--> ArchiveStrategyFactory
+
+CommonsCompressZipAdapter ..|> ArchiveEngine
+CommonsCompressTarGzAdapter ..|> ArchiveEngine
+RarCliAdapter ..|> ArchiveEngine
+UnaceCliAdapter ..|> ArchiveEngine
+RarCliAdapter --> ProcessRunner
+UnaceCliAdapter --> ProcessRunner
+
+Crc32Strategy ..|> ChecksumStrategy
+MessageDigestStrategy ..|> ChecksumStrategy
+Md5Strategy --|> MessageDigestStrategy
+Sha256Strategy --|> MessageDigestStrategy
+
+FileEntry --|> ArchiveEntry
+FolderEntry --|> ArchiveEntry
+FolderEntry o--> "0..*" ArchiveEntry
+Archive *--> "0..*" ArchiveEntry
+Archive --> ArchiveFormat
+Archive *--> "0..*" ArchiveVolume
+Archive "1" -- "0..*" ChecksumRecord
+Archive "1" -- "0..*" TestResult
+Archive "1" -- "0..*" OperationLog
+Archive "1" -- "0..1" SharedArchive
+Archive "1" -- "0..*" TransferSession
+TransferSession "0..*" -- "1" Peer
+
+SizeStatisticsVisitor ..|> ArchiveVisitor
+ChecksumVisitor ..|> ArchiveVisitor
+TestVisitor ..|> ArchiveVisitor
+MetadataEditVisitor ..|> ArchiveVisitor
+ArchiveEntry ..> ArchiveVisitor : accept
+
+ArchiveManagerFacade --> ArchiveStrategyProvider
+ArchiveManagerFacade --> OperationJournal
+ArchiveManagerFacade --> AppSettings
+ArchiveManagerFacade --> PeerTransport
+ArchiveManagerFacade ..> ChecksumStrategy
+ArchiveManagerFacade ..> Archive
+
+PeerClient ..|> PeerTransport
+PeerNode *--> DiscoveryService
+PeerNode *--> PeerServer
+PeerNode ..> PeerClient : створює
+PeerNode --> ArchiveManagerFacade
+PeerServer --> SharedArchiveSource
+
+MainController --> ArchiveManagerFacade
+MainController --> TaskRunner
+MainController --> NetworkController
+NetworkController --> PeerNode
+@enduml
