@@ -27,6 +27,9 @@ class CliTestVerifier implements EntryVerifier {
 
     @Override
     public String verify(FileEntry entry) {
+        if (exitCode == 0) {
+            return null;
+        }
         String name = Pattern.quote(EntrySupport.toNative(entry.getRelativePath()));
         Pattern damaged = Pattern.compile("^\\s*" + name + "\\s+-\\s+(.+)$");
         Pattern ok = Pattern.compile("(^|\\s)" + name + "\\s+(\\d{1,3}%\\s*)?OK$");
@@ -37,7 +40,7 @@ class CliTestVerifier implements EntryVerifier {
                 return m.group(1).strip();
             }
         }
-        if (exitCode == 0 || lines.stream().anyMatch(l -> ok.matcher(l).find())) {
+        if (lines.stream().anyMatch(l -> ok.matcher(l).find())) {
             return null;
         }
         entryProblemFound = true;

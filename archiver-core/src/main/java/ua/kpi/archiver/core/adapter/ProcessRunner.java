@@ -19,9 +19,6 @@ import java.util.function.Consumer;
  */
 public class ProcessRunner {
 
-    /** Скільки останніх символів виводу зберігається для повідомлень про помилки. */
-    private static final int MAX_OUTPUT = 64 * 1024;
-
     public record Result(int exitCode, String output) {
     }
 
@@ -73,9 +70,6 @@ public class ProcessRunner {
             while ((c = r.read()) != -1) {
                 synchronized (output) {
                     output.append((char) c);
-                    if (output.length() > MAX_OUTPUT) {
-                        output.delete(0, output.length() - MAX_OUTPUT);
-                    }
                 }
                 if (c == '\r' || c == '\n' || c == '\b') {
                     if (!fragment.isEmpty()) {

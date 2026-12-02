@@ -8,6 +8,7 @@ import ua.kpi.archiver.core.adapter.ProcessRunner;
 import ua.kpi.archiver.core.adapter.RarCliAdapter;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.FileEntry;
+import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
@@ -76,6 +77,18 @@ class RarStrategyTest {
                 CreateOptions.defaults(), ProgressListener.NONE, CancellationToken.NONE);
         assertEquals(1, archive.getEntries().size());
         assertTrue(archive.getRoot().find("x/top.txt").isEmpty());
+    }
+
+    @Test
+    void listsArchiveWithLongListing() throws IOException {
+        Path many = Files.createDirectories(tmp.resolve("many"));
+        for (int i = 0; i < 1500; i++) {
+            Files.writeString(many.resolve("file-" + i + ".txt"), "x");
+        }
+        Archive archive = strategy.create(tmp.resolve("many.rar"), List.of(many), CreateOptions.defaults(),
+                ProgressListener.NONE, CancellationToken.NONE);
+        FolderEntry folder = (FolderEntry) archive.getRoot().find("many").orElseThrow();
+        assertEquals(1500, folder.getChildren().size());
     }
 
     @Test
