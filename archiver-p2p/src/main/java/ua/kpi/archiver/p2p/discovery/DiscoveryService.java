@@ -53,6 +53,8 @@ public class DiscoveryService implements Closeable {
     private final Duration timeout;
     private final Listener listener;
     private final Map<UUID, Peer> peers = new ConcurrentHashMap<>();
+    /** Коли востаннє було чути вузол саме з тієї адреси, що записана в {@link #peers}. */
+    private final Map<UUID, LocalDateTime> addressSeen = new ConcurrentHashMap<>();
     private DatagramSocket socket;
     private Thread receiver;
     private Thread announcer;
@@ -154,7 +156,15 @@ public class DiscoveryService implements Closeable {
             }
             updated = new Peer(old.peerId(), old.name(), old.ipAddress(), old.port(), old.lastSeen(), false);
         } else {
-            updated = new Peer(a.peerId(), a.name(), from.getHostAddress(), a.tcpPort(), now, true);
+            // Вузол з кількома мережевими адаптерами чути з різних адрес: поточна лишається, поки вона жива.
+            String address = from.getHostAddress();
+            if (old != null && old.online() && !old.ipAddress().equals(address)
+                    && addressSeen.get(a.peerId()).plus(timeout).isAfter(now)) {
+                address = old.ipAddress();
+            } else {
+                addressSeen.put(a.peerId(), now);
+            }
+            updated = new Peer(a.peerId(), a.name(), address, a.tcpPort(), now, true);
         }
         peers.put(a.peerId(), updated);
         boolean changed = old == null || old.online() != updated.online() || old.port() != updated.port()

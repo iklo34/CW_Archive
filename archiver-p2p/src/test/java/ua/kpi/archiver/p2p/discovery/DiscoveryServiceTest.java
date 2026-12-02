@@ -77,6 +77,27 @@ class DiscoveryServiceTest {
         assertTrue(service.peers().getFirst().online());
     }
 
+    @Test
+    void addressOfMultiHomedPeerIsStable() throws Exception {
+        AtomicInteger notifications = new AtomicInteger();
+        DiscoveryService service = new DiscoveryService(new Hello(UUID.randomUUID(), 1, "Я"), 0, List::of,
+                INTERVAL, TIMEOUT, p -> notifications.incrementAndGet());
+        Announcement hello = new Announcement(UUID.randomUUID(), false, 45455, "Інший");
+        InetAddress lan = InetAddress.getByName("192.168.0.5");
+        InetAddress vpn = InetAddress.getByName("10.0.0.5");
+        LocalDateTime now = LocalDateTime.of(2026, 12, 1, 12, 0);
+
+        for (int i = 0; i < 3; i++) {
+            service.handle(hello, lan, now.plusSeconds(5 * i));
+            service.handle(hello, vpn, now.plusSeconds(5 * i));
+        }
+        assertEquals("192.168.0.5", service.peers().getFirst().ipAddress());
+        assertEquals(1, notifications.get());
+
+        service.handle(hello, vpn, now.plusSeconds(11).plus(TIMEOUT));
+        assertEquals("10.0.0.5", service.peers().getFirst().ipAddress(), "стара адреса замовкла");
+    }
+
     private static List<InetSocketAddress> targets(AtomicReference<InetSocketAddress> target) {
         InetSocketAddress address = target.get();
         return address == null ? List.of() : List.of(address);
