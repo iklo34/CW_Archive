@@ -12,6 +12,7 @@ import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordVault;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -33,7 +34,7 @@ class RarStrategyTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        RarCliAdapter adapter = RarCliAdapter.detect();
+        RarCliAdapter adapter = RarCliAdapter.detect(new PasswordVault());
         assumeTrue(adapter.canWrite(), "утиліта rar не знайдена");
         strategy = new RarStrategy(adapter);
 
@@ -127,10 +128,10 @@ class RarStrategyTest {
 
     @Test
     void readOnlyWithoutRar() {
-        RarStrategy noRar = new RarStrategy(new RarCliAdapter(null, Path.of("unrar"), new ProcessRunner()));
+        RarStrategy noRar = new RarStrategy(new RarCliAdapter(null, Path.of("unrar"), new ProcessRunner(), new PasswordVault()));
         assertFalse(noRar.capabilities().create());
         assertTrue(noRar.capabilities().extract());
-        RarStrategy none = new RarStrategy(new RarCliAdapter(null, null, new ProcessRunner()));
+        RarStrategy none = new RarStrategy(new RarCliAdapter(null, null, new ProcessRunner(), new PasswordVault()));
         assertFalse(none.capabilities().extract());
     }
 }

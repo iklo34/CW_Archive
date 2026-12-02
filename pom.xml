@@ -25,6 +25,7 @@
 
         <javafx.version>21.0.5</javafx.version>
         <commons-compress.version>1.27.1</commons-compress.version>
+        <zip4j.version>2.11.5</zip4j.version>
         <sqlite-jdbc.version>3.47.1.0</sqlite-jdbc.version>
         <flyway.version>10.21.0</flyway.version>
         <junit.version>5.11.3</junit.version>
@@ -46,6 +47,11 @@
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-compress</artifactId>
                 <version>${commons-compress.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.lingala.zip4j</groupId>
+                <artifactId>zip4j</artifactId>
+                <version>${zip4j.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.xerial</groupId>

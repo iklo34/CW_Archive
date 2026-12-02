@@ -12,6 +12,7 @@ import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordRequiredException;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
 import ua.kpi.archiver.core.visitor.MetadataEditVisitor;
 import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
@@ -82,7 +83,7 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
     }
 
     @Override
-    public TestResult test(Archive archive, ProgressListener listener, CancellationToken token) {
+    public TestResult test(Archive archive, ProgressListener listener, CancellationToken token) throws IOException {
         require(capabilities().test(), "тестування");
         long archiveId = archive.getId() == null ? 0 : archive.getId();
         SizeStatisticsVisitor stats = new SizeStatisticsVisitor();
@@ -91,6 +92,8 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
             TestVisitor visitor = new TestVisitor(verifier, stats.getTotalSize(), listener, token);
             archive.accept(visitor);
             return visitor.toResult(archiveId);
+        } catch (PasswordRequiredException e) {
+            throw e;
         } catch (IOException e) {
             return new TestResult(null, archiveId, LocalDateTime.now(), TestStatus.ERROR, 0,
                     "Не вдалося протестувати архів: " + e.getMessage());

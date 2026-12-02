@@ -27,6 +27,7 @@ import ua.kpi.archiver.ui.controller.SettingsController;
 import ua.kpi.archiver.ui.controller.ChecksumDialogController;
 import ua.kpi.archiver.ui.controller.CreateArchiveDialogController;
 import ua.kpi.archiver.ui.controller.MetadataDialogController;
+import ua.kpi.archiver.ui.controller.PasswordDialogController;
 import ua.kpi.archiver.ui.controller.SplitDialogController;
 
 import javax.imageio.ImageIO;
@@ -126,6 +127,7 @@ class ViewsSmokeTest {
             snapshot(new SplitDialogController(stage, archive).getDialogPane().getScene(), "split");
             snapshot(new MetadataDialogController(stage, archive, facade.statistics(archive),
                     facade.capabilities(ArchiveFormat.ZIP), List.of()).getDialogPane().getScene(), "metadata");
+            snapshot(new PasswordDialogController(stage, archive.getPath(), false).getDialogPane().getScene(), "password");
             Parent history = Views.load("history.fxml", new HistoryController(facade));
             snapshot(Views.window(stage, "Історія", history).getScene(), "history");
             Parent settings = Views.load("settings.fxml", new SettingsController(facade, () -> { }));

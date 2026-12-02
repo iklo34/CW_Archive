@@ -59,7 +59,7 @@ public interface ArchiveStrategy {
      * Тестує архів на пошкодження без запису даних на диск.
      * Помилки відкриття (не архів, невірний пароль, бракує тому) повертаються як результат зі статусом ERROR.
      */
-    TestResult test(Archive archive, ProgressListener listener, CancellationToken token);
+    TestResult test(Archive archive, ProgressListener listener, CancellationToken token) throws IOException;
 
     /**
      * Редагує коментар архіву та/або дати й атрибути записів (через тимчасовий файл).

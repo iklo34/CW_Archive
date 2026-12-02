@@ -9,6 +9,7 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordVault;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,7 +27,7 @@ class CommonsCompressZipAdapterTest {
     @TempDir
     Path tmp;
 
-    private final ArchiveEngine engine = new CommonsCompressZipAdapter();
+    private final ArchiveEngine engine = new CommonsCompressZipAdapter(new PasswordVault());
     private Path sources;
 
     @BeforeEach

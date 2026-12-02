@@ -10,9 +10,11 @@ import javafx.scene.control.ProgressBar;
 import javafx.stage.Window;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordRequiredException;
 
 import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -32,9 +34,13 @@ public final class TaskRunner {
     private final ProgressBar progressBar;
     private final Button cancelButton;
     private final Supplier<Window> owner;
+    private final Predicate<PasswordRequiredException> passwordPrompt;
     private final ReadOnlyBooleanWrapper busy = new ReadOnlyBooleanWrapper(false);
 
-    public TaskRunner(Label statusLabel, ProgressBar progressBar, Button cancelButton, Supplier<Window> owner) {
+    /** @param passwordPrompt запитує пароль до архіву; {@code false} — користувач відмовився */
+    public TaskRunner(Label statusLabel, ProgressBar progressBar, Button cancelButton, Supplier<Window> owner,
+                      Predicate<PasswordRequiredException> passwordPrompt) {
+        this.passwordPrompt = passwordPrompt;
         this.statusLabel = statusLabel;
         this.progressBar = progressBar;
         this.cancelButton = cancelButton;
@@ -50,7 +56,7 @@ public final class TaskRunner {
     }
 
     /**
-     * Запускає операцію.
+     * Запускає операцію. Якщо архів запаролено, запитує пароль і повторює її.
      *
      * @param title     опис для рядка стану, наприклад «Тестування архіву»
      * @param work      робота у фоновому потоці
@@ -58,7 +64,11 @@ public final class TaskRunner {
      */
     public <T> void run(String title, Work<T> work, Consumer<T> onSuccess) {
         run(title, work, onSuccess, error -> {
-            if (!(error instanceof CancellationException)) {
+            if (error instanceof PasswordRequiredException required) {
+                if (passwordPrompt.test(required)) {
+                    run(title, work, onSuccess);
+                }
+            } else if (!(error instanceof CancellationException)) {
                 Alerts.error(owner.get(), title + ": не вдалося виконати", error);
             }
         });
@@ -102,7 +112,8 @@ public final class TaskRunner {
         });
         task.setOnFailed(e -> {
             Throwable error = task.getException();
-            finish(title + (error instanceof CancellationException ? ": скасовано" : ": помилка"));
+            finish(title + (error instanceof CancellationException ? ": скасовано"
+                    : error instanceof PasswordRequiredException ? ": потрібен пароль" : ": помилка"));
             onFailure.accept(error);
         });
 

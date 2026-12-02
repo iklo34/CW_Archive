@@ -42,6 +42,7 @@ import ua.kpi.archiver.core.repository.JdbcTestResultRepository;
 import ua.kpi.archiver.core.repository.OperationLogRepository;
 import ua.kpi.archiver.core.repository.SharedArchiveRepository;
 import ua.kpi.archiver.core.repository.TestResultRepository;
+import ua.kpi.archiver.core.security.PasswordVault;
 import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.ChecksumVisitor;
 import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
@@ -78,6 +79,7 @@ public class ArchiveManagerFacade {
     private final TransferSessionRepository transfers;
     private final AppSettings settings;
     private final OperationJournal journal;
+    private final PasswordVault passwords = new PasswordVault();
     private volatile ArchiveStrategyProvider strategies;
     private volatile PeerTransport transport;
 
@@ -112,7 +114,7 @@ public class ArchiveManagerFacade {
     /** Перечитує шляхи до утиліт: задані в налаштуваннях мають пріоритет над знайденими автоматично. */
     public final void reloadTools() {
         ToolPaths tools = settings.getToolPaths().orElse(ToolPaths.detect());
-        strategies = ArchiveStrategyProvider.withDefaults(tools);
+        strategies = ArchiveStrategyProvider.withDefaults(tools, passwords);
     }
 
     public FormatCapabilities capabilities(ArchiveFormat format) {
@@ -154,6 +156,14 @@ public class ArchiveManagerFacade {
             register(archive);
             return archive;
         }, a -> "Записів верхнього рівня: " + a.getEntries().size(), Archive::getId);
+    }
+
+    /**
+     * Запам'ятовує пароль архіву до закриття програми. Якщо операція завершилася
+     * {@link ua.kpi.archiver.core.security.PasswordRequiredException}, після цього її слід повторити.
+     */
+    public void setPassword(Path archive, String password) {
+        passwords.put(archive, password);
     }
 
     public Optional<Archive> findArchive(long id) {
@@ -275,6 +285,10 @@ public class ArchiveManagerFacade {
                 new IllegalArgumentException("Невідомий формат томів: " + anyVolume.getFileName()));
         journal.run(OperationType.MERGE, null, () -> {
             strategies.forFormat(format).merge(anyVolume, output, listener, token);
+            String password = passwords.get(anyVolume);
+            if (password != null) {
+                passwords.put(output, password);
+            }
             return output;
         }, o -> anyVolume.getFileName() + " → " + o);
         return open(output);

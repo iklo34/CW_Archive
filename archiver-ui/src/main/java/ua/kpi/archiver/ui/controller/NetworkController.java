@@ -13,6 +13,8 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.Window;
 import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
 import ua.kpi.archiver.core.facade.OperationJournal;
+import ua.kpi.archiver.core.security.PasswordRequiredException;
+import ua.kpi.archiver.ui.Alerts;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.Peer;
 import ua.kpi.archiver.core.model.RemoteArchive;
@@ -26,6 +28,7 @@ import java.net.BindException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -198,7 +201,15 @@ public class NetworkController {
         File dir = chooser.showDialog(owner.get());
         if (dir != null) {
             tasks.run("Завантаження " + remote.name(), (listener, token) ->
-                    facade.download(peer, remote, dir.toPath(), listener, token), onDownloaded);
+                    facade.download(peer, remote, dir.toPath(), listener, token), onDownloaded, error -> {
+                if (error instanceof PasswordRequiredException required) {
+                    // Файл уже завантажено: повторюється лише відкриття.
+                    tasks.run("Відкриття " + required.archive().getFileName(),
+                            (listener, token) -> facade.open(required.archive()), onDownloaded);
+                } else if (!(error instanceof CancellationException)) {
+                    Alerts.error(owner.get(), "Завантаження " + remote.name() + ": не вдалося виконати", error);
+                }
+            });
         }
     }
 

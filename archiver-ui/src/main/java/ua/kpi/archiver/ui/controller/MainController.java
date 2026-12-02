@@ -44,6 +44,7 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.model.TestResult;
 import ua.kpi.archiver.core.model.TestStatus;
+import ua.kpi.archiver.core.security.PasswordRequiredException;
 import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
 import ua.kpi.archiver.ui.Alerts;
@@ -105,7 +106,7 @@ public class MainController {
 
     @FXML
     private void initialize() {
-        tasks = new TaskRunner(statusLabel, progressBar, cancelButton, this::window);
+        tasks = new TaskRunner(statusLabel, progressBar, cancelButton, this::window, this::askPassword);
         networkController.attach(tasks, this::window, this::showArchive, this::updateCommands);
         setUpTree();
         setUpTable();
@@ -382,6 +383,14 @@ public class MainController {
             return;
         }
         tasks.run("Відкриття " + path.getFileName(), (listener, token) -> facade.open(path), this::showArchive);
+    }
+
+    private boolean askPassword(PasswordRequiredException required) {
+        return new PasswordDialogController(stage, required.archive(), required.isWrongPassword()).showAndWait()
+                .map(password -> {
+                    facade.setPassword(required.archive(), password);
+                    return true;
+                }).orElse(false);
     }
 
     private File initialDirectory() {

@@ -5,6 +5,8 @@ import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordRequiredException;
+import ua.kpi.archiver.core.security.PasswordVault;
 import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
 
@@ -21,7 +23,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,26 +39,31 @@ public class RarCliAdapter implements ArchiveEngine {
             "^\\s*\\*?\\s*(\\S+)\\s+(\\d+)\\s+(\\d+)\\s+\\S+\\s+(\\d{4}-\\d{2}-\\d{2})\\s+(\\d{2}:\\d{2})\\s+(.*)$");
     private static final Pattern CRC_AND_NAME = Pattern.compile("^([0-9A-Fa-f]{8})\\s+(.+)$");
     private static final Pattern PERCENT = Pattern.compile("(\\d{1,3})%");
-    private static final Set<String> READ_COMMANDS = Set.of("v", "x", "t", "lt", "lb", "l", "cw");
+    /** Рядок зашифрованого запису в докладному списку. */
+    private static final Pattern ENCRYPTED = Pattern.compile("(?m)^\\s*\\*\\s");
+    private static final int CHECKSUM_ERROR = 3;
+    private static final int WRONG_PASSWORD = 11;
 
     private final Path rar;
     private final Path unrar;
     private final ProcessRunner runner;
+    private final PasswordVault passwords;
 
     /**
      * @param rar   шлях до {@code rar} або {@code null}, якщо утиліта недоступна
      * @param unrar шлях до {@code unrar} або {@code null}
      */
-    public RarCliAdapter(Path rar, Path unrar, ProcessRunner runner) {
+    public RarCliAdapter(Path rar, Path unrar, ProcessRunner runner, PasswordVault passwords) {
         this.rar = rar;
         this.unrar = unrar;
         this.runner = runner;
+        this.passwords = passwords;
     }
 
     /** Шукає утиліти в PATH і папці WinRAR. */
-    public static RarCliAdapter detect() {
+    public static RarCliAdapter detect(PasswordVault passwords) {
         ToolPaths tools = ToolPaths.detect();
-        return new RarCliAdapter(tools.rar(), tools.unrar(), new ProcessRunner());
+        return new RarCliAdapter(tools.rar(), tools.unrar(), new ProcessRunner(), passwords);
     }
 
     public boolean canRead() {
@@ -70,8 +76,7 @@ public class RarCliAdapter implements ArchiveEngine {
 
     @Override
     public FolderEntry list(Path archive) throws IOException {
-        String output = run(reader(), List.of("v"), archive, List.of(), ProgressListener.NONE, CancellationToken.NONE);
-        return parseVerboseListing(output);
+        return parseVerboseListing(listing(archive, archive));
     }
 
     @Override
@@ -86,7 +91,7 @@ public class RarCliAdapter implements ArchiveEngine {
                 switches.add("-scfc");
                 switches.add("-z" + commentFile);
             }
-            run(writer(), switches, archive, toArgs(sources), listener, token);
+            run(writer(), switches, archive, null, toArgs(sources), listener, token);
         } finally {
             if (commentFile != null) {
                 Files.deleteIfExists(commentFile);
@@ -102,20 +107,24 @@ public class RarCliAdapter implements ArchiveEngine {
         Files.createDirectories(destination);
         List<String> args = new ArrayList<>(EntrySupport.cliPatterns(entries));
         args.add(destination.toAbsolutePath() + File.separator);
-        run(reader(), List.of("x", "-o+"), archive, args, listener, token);
+        run(reader(), List.of("x", "-o+"), archive, archive, args, listener, token);
     }
 
     @Override
     public void add(Path archive, Path output, List<Path> sources, String targetFolder, int compressionLevel,
                     ProgressListener listener, CancellationToken token) throws IOException {
         Path tool = writer();
+        String encryption = encryptionSwitch(archive, archive, token);
         Files.copy(archive, output, StandardCopyOption.REPLACE_EXISTING);
         List<String> switches = new ArrayList<>(List.of("a", "-r0", "-ep1", "-m" + rarLevel(compressionLevel)));
         String folder = ArchiveEntry.normalize(targetFolder);
         if (!folder.isEmpty()) {
             switches.add("-ap" + EntrySupport.toNative(folder));
         }
-        run(tool, switches, output, toArgs(sources), listener, token);
+        if (encryption != null) {
+            switches.add(encryption);
+        }
+        run(tool, switches, output, null, toArgs(sources), listener, token);
     }
 
     @Override
@@ -126,7 +135,7 @@ public class RarCliAdapter implements ArchiveEngine {
             throw new IllegalArgumentException("Не вказано записи для видалення");
         }
         Files.copy(archive, output, StandardCopyOption.REPLACE_EXISTING);
-        run(tool, List.of("d"), output, EntrySupport.cliPatterns(entries), listener, token);
+        run(tool, List.of("d"), output, archive, EntrySupport.cliPatterns(entries), listener, token);
         if (!Files.exists(output)) {
             throw new IOException("Неможливо видалити всі записи: архів RAR не може бути порожнім");
         }
@@ -188,7 +197,7 @@ public class RarCliAdapter implements ArchiveEngine {
         String base = EntrySupport.baseName(archive, ".rar");
         Pattern volumes = Pattern.compile(Pattern.quote(base) + "\\.part(\\d+)\\.rar", Pattern.CASE_INSENSITIVE);
         try {
-            repack(archive, destDir.resolve(base + ".rar"), List.of("-v" + partSize + "b"), listener, token);
+            repack(archive, archive, destDir.resolve(base + ".rar"), List.of("-v" + partSize + "b"), listener, token);
         } catch (IOException | RuntimeException e) {
             VolumeSplitter.deleteAll(VolumeSplitter.listVolumes(destDir, volumes));
             throw e;
@@ -207,20 +216,24 @@ public class RarCliAdapter implements ArchiveEngine {
         if (parts.isEmpty()) {
             throw new IOException("Не знайдено томів " + base + ".partN.rar");
         }
-        repack(parts.getFirst(), output, List.of(), listener, token);
+        repack(parts.getFirst(), anyVolume, output, List.of(), listener, token);
     }
 
-    private void repack(Path source, Path target, List<String> extraSwitches,
+    private void repack(Path source, Path passwordKey, Path target, List<String> extraSwitches,
                         ProgressListener listener, CancellationToken token) throws IOException {
         Path tool = writer();
+        String encryption = encryptionSwitch(source, passwordKey, token);
         Path temp = Files.createTempDirectory("archiver-repack");
         Path commentFile = null;
         try {
-            run(reader(), List.of("x", "-o+"), source, List.of(temp.toAbsolutePath() + File.separator),
+            run(reader(), List.of("x", "-o+"), source, passwordKey, List.of(temp.toAbsolutePath() + File.separator),
                     ProgressListener.NONE, token);
             List<String> switches = new ArrayList<>(List.of("a", "-r0", "-ep1", "-m3"));
             switches.addAll(extraSwitches);
-            String comment = readComment(source);
+            if (encryption != null) {
+                switches.add(encryption);
+            }
+            String comment = readComment(source, passwordKey);
             if (comment != null && !comment.isBlank()) {
                 commentFile = Files.createTempFile("archiver-comment", ".txt");
                 Files.writeString(commentFile, comment, StandardCharsets.UTF_8);
@@ -231,7 +244,7 @@ public class RarCliAdapter implements ArchiveEngine {
             try (java.util.stream.Stream<Path> list = Files.list(temp)) {
                 children = list.toList();
             }
-            run(tool, switches, target, toArgs(children), listener, token);
+            run(tool, switches, target, null, toArgs(children), listener, token);
         } finally {
             EntrySupport.deleteRecursively(temp);
             if (commentFile != null) {
@@ -243,10 +256,14 @@ public class RarCliAdapter implements ArchiveEngine {
     /** Коментар читається командою {@code cw} у файл: це не залежить від мови виводу утиліти. */
     @Override
     public String readComment(Path archive) throws IOException {
+        return readComment(archive, archive);
+    }
+
+    private String readComment(Path archive, Path passwordKey) throws IOException {
         Path file = Files.createTempFile("archiver-comment", ".txt");
         try {
             Files.delete(file);
-            run(reader(), List.of("cw", "-scfc"), archive, List.of(file.toString()),
+            run(reader(), List.of("cw", "-scfc"), archive, passwordKey, List.of(file.toString()),
                     ProgressListener.NONE, CancellationToken.NONE);
             if (!Files.exists(file)) {
                 return null;
@@ -267,7 +284,7 @@ public class RarCliAdapter implements ArchiveEngine {
         Path file = Files.createTempFile("archiver-comment", ".txt");
         try {
             Files.writeString(file, comment == null ? "" : comment, StandardCharsets.UTF_8);
-            run(tool, List.of("c", "-scfc", "-z" + file), output, List.of(), ProgressListener.NONE, token);
+            run(tool, List.of("c", "-scfc", "-z" + file), output, archive, List.of(), ProgressListener.NONE, token);
         } finally {
             Files.deleteIfExists(file);
         }
@@ -275,13 +292,34 @@ public class RarCliAdapter implements ArchiveEngine {
 
     @Override
     public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
-        ProcessRunner.Result result = execute(reader(), List.of("t"), archive, List.of(), ProgressListener.NONE, token);
+        ProcessRunner.Result result = execute(reader(), List.of("t"), archive, archive, List.of(),
+                ProgressListener.NONE, token);
         return new CliTestVerifier(result, "RAR: " + describe(result.exitCode()));
     }
 
-    private String run(Path tool, List<String> switches, Path archive, List<String> args,
+    private String listing(Path archive, Path passwordKey) throws IOException {
+        return run(reader(), List.of("v"), archive, passwordKey, List.of(), ProgressListener.NONE, CancellationToken.NONE);
+    }
+
+    /**
+     * Ключ команди {@code a}, який зберігає шифрування архіву: {@code -hp}, якщо зашифровано й імена файлів,
+     * або {@code -p}. Пароль спершу перевіряється, бо {@code a} прийняла б будь-який.
+     *
+     * @return {@code null}, якщо архів не зашифровано
+     */
+    private String encryptionSwitch(Path archive, Path passwordKey, CancellationToken token) throws IOException {
+        if (!ENCRYPTED.matcher(listing(archive, passwordKey)).find()) {
+            return null;
+        }
+        run(reader(), List.of("t"), archive, passwordKey, List.of(), ProgressListener.NONE, token);
+        boolean headers = execute(reader(), List.of("v"), archive, null, List.of(),
+                ProgressListener.NONE, token).exitCode() == WRONG_PASSWORD;
+        return (headers ? "-hp" : "-p") + passwords.get(passwordKey);
+    }
+
+    private String run(Path tool, List<String> switches, Path archive, Path passwordKey, List<String> args,
                        ProgressListener listener, CancellationToken token) throws IOException {
-        ProcessRunner.Result result = execute(tool, switches, archive, args, listener, token);
+        ProcessRunner.Result result = execute(tool, switches, archive, passwordKey, args, listener, token);
         if (result.exitCode() != 0) {
             throw new IOException("RAR: " + describe(result.exitCode()) + " (код " + result.exitCode() + ")"
                     + lastLines(result.output()));
@@ -289,15 +327,26 @@ public class RarCliAdapter implements ArchiveEngine {
         return result.output();
     }
 
-    private ProcessRunner.Result execute(Path tool, List<String> switches, Path archive, List<String> args,
-                                         ProgressListener listener, CancellationToken token) throws IOException {
+    /**
+     * @param passwordKey архів, чий пароль передати утиліті (копія архіву має інший шлях), або {@code null} — без пароля
+     * @throws PasswordRequiredException якщо пароль {@code passwordKey} не задано або він неправильний
+     */
+    private ProcessRunner.Result execute(Path tool, List<String> switches, Path archive, Path passwordKey,
+                                         List<String> args, ProgressListener listener, CancellationToken token)
+            throws IOException {
         List<String> command = new ArrayList<>();
         command.add(tool.toString());
         command.add(switches.getFirst());
         command.addAll(List.of("-scfr", "-idcd", "-y"));
-        if (READ_COMMANDS.contains(switches.getFirst())) {
-            // Для читання -p- означає «не запитувати пароль»; у команді a воно задало б пароль «-».
-            command.add("-p-");
+        String password = passwordKey == null ? null : passwords.get(passwordKey);
+        if (password != null && (password.isEmpty() || password.equals("-") || password.contains("\""))) {
+            // Порожній пароль і «-» rar трактує як інші ключі, а лапки псують командний рядок Windows.
+            passwords.forget(passwordKey);
+            throw new IOException("Такий пароль неможливо передати утиліті rar");
+        }
+        if (!switches.getFirst().equals("a")) {
+            // -p- означає «не запитувати пароль»; у команді a воно задало б пароль «-».
+            command.add(password == null ? "-p-" : "-p" + password);
         }
         command.addAll(switches.subList(1, switches.size()));
         command.add("--");
@@ -309,7 +358,16 @@ public class RarCliAdapter implements ArchiveEngine {
                 listener.onProgress(Integer.parseInt(m.group(1)), 100);
             }
         };
-        return runner.run(command, StandardCharsets.UTF_8, token, progress);
+        ProcessRunner.Result result = runner.run(command, StandardCharsets.UTF_8, token, progress);
+        int exitCode = result.exitCode();
+        if (password != null && (exitCode == WRONG_PASSWORD || exitCode == CHECKSUM_ERROR)) {
+            // Старий RAR 4 про неправильний пароль повідомляє помилкою контрольної суми.
+            passwords.forget(passwordKey);
+        }
+        if (passwordKey != null && exitCode == WRONG_PASSWORD) {
+            throw new PasswordRequiredException(passwordKey, password != null);
+        }
+        return result;
     }
 
     private Path reader() throws IOException {

@@ -2,6 +2,7 @@ package ua.kpi.archiver.core.format;
 
 import ua.kpi.archiver.core.adapter.ToolPaths;
 import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.security.PasswordVault;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,11 +19,11 @@ public class ArchiveStrategyProvider {
     private final Map<ArchiveFormat, ArchiveStrategyFactory> factories = new EnumMap<>(ArchiveFormat.class);
 
     /** Реєстр з фабриками всіх підтримуваних форматів. */
-    public static ArchiveStrategyProvider withDefaults(ToolPaths tools) {
+    public static ArchiveStrategyProvider withDefaults(ToolPaths tools, PasswordVault passwords) {
         ArchiveStrategyProvider provider = new ArchiveStrategyProvider();
-        provider.register(new ZipStrategyFactory());
+        provider.register(new ZipStrategyFactory(passwords));
         provider.register(new TarGzStrategyFactory());
-        provider.register(new RarStrategyFactory(tools));
+        provider.register(new RarStrategyFactory(tools, passwords));
         provider.register(new AceStrategyFactory(tools));
         return provider;
     }

@@ -10,6 +10,7 @@ import ua.kpi.archiver.core.model.FolderEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.progress.ProgressTracker;
+import ua.kpi.archiver.core.security.PasswordVault;
 import ua.kpi.archiver.core.security.PathSanitizer;
 import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.EntryVerifier;
@@ -32,8 +33,17 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 
-/** Адаптер ZIP поверх Apache Commons Compress. */
+/** Адаптер ZIP поверх Apache Commons Compress; зашифровані записи читає {@link ZipDecryptor}. */
 public class CommonsCompressZipAdapter implements ArchiveEngine {
+
+    /** Код методу стиснення, яким позначено записи, зашифровані AES. */
+    private static final int AES_METHOD = 99;
+
+    private final PasswordVault passwords;
+
+    public CommonsCompressZipAdapter(PasswordVault passwords) {
+        this.passwords = passwords;
+    }
 
     @Override
     public FolderEntry list(Path archive) throws IOException {
@@ -87,19 +97,25 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
                     .toList();
             long total = selected.stream().filter(e -> !e.isDirectory()).mapToLong(ZipArchiveEntry::getSize).sum();
             ProgressTracker tracker = new ProgressTracker(total, listener, token);
-            for (ZipArchiveEntry e : selected) {
-                tracker.checkCancelled();
-                Path target = PathSanitizer.resolve(destination, e.getName());
-                if (e.isDirectory()) {
-                    Files.createDirectories(target);
-                    continue;
-                }
-                Files.createDirectories(target.getParent());
-                try (InputStream in = zip.getInputStream(e); OutputStream out = Files.newOutputStream(target)) {
-                    tracker.copy(in, out);
-                }
-                if (e.getLastModifiedTime() != null) {
-                    Files.setLastModifiedTime(target, e.getLastModifiedTime());
+            try (ZipDecryptor decryptor = ZipDecryptor.openIfNeeded(archive, selected, passwords)) {
+                for (ZipArchiveEntry e : selected) {
+                    tracker.checkCancelled();
+                    Path target = PathSanitizer.resolve(destination, e.getName());
+                    if (e.isDirectory()) {
+                        Files.createDirectories(target);
+                        continue;
+                    }
+                    Files.createDirectories(target.getParent());
+                    try (InputStream in = openEntry(zip, decryptor, e);
+                         OutputStream out = Files.newOutputStream(target)) {
+                        tracker.copy(in, out);
+                    } catch (IOException ex) {
+                        onReadError(decryptor);
+                        throw ex;
+                    }
+                    if (e.getLastModifiedTime() != null) {
+                        Files.setLastModifiedTime(target, e.getLastModifiedTime());
+                    }
                 }
             }
         }
@@ -117,6 +133,7 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         }
         ProgressTracker tracker = new ProgressTracker(SourceFile.totalSize(files), listener, token);
         try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            requireNotEncrypted(zip);
             copyComment(archive, out);
             out.setLevel(compressionLevel);
             zip.copyRawEntries(out, e -> !newNames.contains(ArchiveEntry.normalize(e.getName())));
@@ -139,6 +156,7 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
                        ProgressListener listener, CancellationToken token) throws IOException {
         token.throwIfCancelled();
         try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            requireNotEncrypted(zip);
             copyComment(archive, out);
             zip.copyRawEntries(out, e -> !EntrySupport.isSelected(entries, e.getName()));
         }
@@ -148,6 +166,13 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
     @Override
     public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
         ZipFile zip = open(archive);
+        ZipDecryptor decryptor;
+        try {
+            decryptor = ZipDecryptor.openIfNeeded(archive, Collections.list(zip.getEntries()), passwords);
+        } catch (IOException | RuntimeException e) {
+            zip.close();
+            throw e;
+        }
         Map<String, ZipArchiveEntry> byPath = new HashMap<>();
         for (ZipArchiveEntry e : Collections.list(zip.getEntries())) {
             byPath.put(ArchiveEntry.normalize(e.getName()), e);
@@ -159,24 +184,28 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
                 if (e == null) {
                     return "запис не знайдено в центральному каталозі";
                 }
-                if (!zip.canReadEntryData(e)) {
-                    return "непідтримуваний метод стиснення або шифрування";
+                if (!ZipDecryptor.isEncrypted(e) && !zip.canReadEntryData(e)) {
+                    return "непідтримуваний метод стиснення";
                 }
                 CRC32 crc = new CRC32();
                 long size = 0;
                 byte[] buffer = new byte[64 * 1024];
-                try (InputStream in = zip.getInputStream(e)) {
+                try (InputStream in = openEntry(zip, decryptor, e)) {
                     int read;
                     while ((read = in.read(buffer)) != -1) {
                         token.throwIfCancelled();
                         crc.update(buffer, 0, read);
                         size += read;
                     }
+                } catch (IOException ex) {
+                    onReadError(decryptor);
+                    throw ex;
                 }
                 if (e.getSize() >= 0 && size != e.getSize()) {
                     return "розмір не збігається: очікувано " + e.getSize() + ", прочитано " + size;
                 }
-                if (e.getCrc() >= 0 && crc.getValue() != e.getCrc()) {
+                // AES (AE-2) не зберігає CRC: цілісність уже перевірив код автентифікації під час читання.
+                if (e.getMethod() != AES_METHOD && e.getCrc() >= 0 && crc.getValue() != e.getCrc()) {
                     return String.format("CRC-32 не збігається: очікувано %08X, обчислено %08X", e.getCrc(), crc.getValue());
                 }
                 return null;
@@ -184,16 +213,22 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
 
             @Override
             public void close() throws IOException {
-                zip.close();
+                try (zip) {
+                    if (decryptor != null) {
+                        decryptor.close();
+                    }
+                }
             }
         };
     }
 
-    /** Коментар архіву ZIP читається через {@code java.util.zip}, бо Commons Compress його не надає. */
+    /** Коментар читає Zip4j: Commons Compress його не надає, а {@code java.util.zip} відкидає зашифровані архіви. */
     @Override
     public String readComment(Path archive) throws IOException {
-        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(archive.toFile(), StandardCharsets.UTF_8)) {
-            return zip.getComment();
+        try (net.lingala.zip4j.ZipFile zip = new net.lingala.zip4j.ZipFile(archive.toFile())) {
+            zip.setCharset(StandardCharsets.UTF_8);
+            String comment = zip.getComment();
+            return comment == null || comment.isEmpty() ? null : comment;
         }
     }
 
@@ -202,6 +237,7 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
     public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
                                CancellationToken token) throws IOException {
         try (ZipFile zip = open(archive); ZipArchiveOutputStream out = new ZipArchiveOutputStream(output)) {
+            requireNotEncrypted(zip);
             if (comment != null && !comment.isEmpty()) {
                 out.setComment(comment);
             }
@@ -269,6 +305,7 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
     }
 
     private static void copyRaw(ZipFile zip, ZipArchiveOutputStream out, ProgressTracker tracker) throws IOException {
+        requireNotEncrypted(zip);
         for (ZipArchiveEntry e : Collections.list(zip.getEntries())) {
             tracker.checkCancelled();
             try (InputStream raw = zip.getRawInputStream(e)) {
@@ -282,6 +319,23 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         String comment = readComment(archive);
         if (comment != null) {
             out.setComment(comment);
+        }
+    }
+
+    private static InputStream openEntry(ZipFile zip, ZipDecryptor decryptor, ZipArchiveEntry e) throws IOException {
+        return ZipDecryptor.isEncrypted(e) ? decryptor.open(e) : zip.getInputStream(e);
+    }
+
+    private static void onReadError(ZipDecryptor decryptor) {
+        if (decryptor != null) {
+            decryptor.forgetPassword();
+        }
+    }
+
+    /** Commons Compress скидає ознаку шифрування під час копіювання, тож перезапис зіпсував би записи. */
+    private static void requireNotEncrypted(ZipFile zip) throws IOException {
+        if (Collections.list(zip.getEntries()).stream().anyMatch(ZipDecryptor::isEncrypted)) {
+            throw new IOException("Зміна, розбиття й об'єднання запаролених архівів ZIP не підтримуються");
         }
     }
 

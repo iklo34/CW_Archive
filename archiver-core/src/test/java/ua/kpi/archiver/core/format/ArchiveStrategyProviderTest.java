@@ -3,6 +3,7 @@ package ua.kpi.archiver.core.format;
 import org.junit.jupiter.api.Test;
 import ua.kpi.archiver.core.adapter.ToolPaths;
 import ua.kpi.archiver.core.model.ArchiveFormat;
+import ua.kpi.archiver.core.security.PasswordVault;
 
 import java.nio.file.Path;
 
@@ -11,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ArchiveStrategyProviderTest {
 
     private final ToolPaths noTools = new ToolPaths(null, null, null, null);
-    private final ArchiveStrategyProvider provider = ArchiveStrategyProvider.withDefaults(noTools);
+    private final ArchiveStrategyProvider provider = ArchiveStrategyProvider.withDefaults(noTools, new PasswordVault());
 
     @Test
     void choosesStrategyByExtension() {
@@ -35,7 +36,7 @@ class ArchiveStrategyProviderTest {
         assertEquals(FormatCapabilities.unavailable(), provider.forFormat(ArchiveFormat.ACE).capabilities());
 
         ArchiveStrategyProvider readOnly = ArchiveStrategyProvider.withDefaults(
-                new ToolPaths(null, Path.of("unrar"), Path.of("unace"), null));
+                new ToolPaths(null, Path.of("unrar"), Path.of("unace"), null), new PasswordVault());
         assertEquals(FormatCapabilities.readOnly(), readOnly.forFormat(ArchiveFormat.RAR).capabilities());
         assertEquals(FormatCapabilities.readOnly(), readOnly.forFormat(ArchiveFormat.ACE).capabilities());
     }

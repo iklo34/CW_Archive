@@ -16,6 +16,7 @@ import ua.kpi.archiver.core.model.ArchiveVolume;
 import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordVault;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -138,7 +139,7 @@ class SplitMergeTest {
 
     @Test
     void rarNativeVolumesRoundTrip() throws IOException {
-        RarCliAdapter adapter = RarCliAdapter.detect();
+        RarCliAdapter adapter = RarCliAdapter.detect(new PasswordVault());
         assumeTrue(adapter.canWrite(), "утиліта rar не знайдена");
         ArchiveStrategy rar = new RarStrategy(adapter);
         Archive archive = rar.create(tmp.resolve("a.rar"), List.of(src), new CreateOptions(0, "коментар"),

@@ -9,6 +9,7 @@ import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
+import ua.kpi.archiver.core.security.PasswordVault;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -101,7 +102,7 @@ class MetadataEditTest {
 
     @Test
     void rarComment() throws IOException {
-        RarCliAdapter adapter = RarCliAdapter.detect();
+        RarCliAdapter adapter = RarCliAdapter.detect(new PasswordVault());
         assumeTrue(adapter.canWrite(), "утиліта rar не знайдена");
         ArchiveStrategy rar = new RarStrategy(adapter);
         Archive archive = create(rar, "c.rar", "коментар RAR");
