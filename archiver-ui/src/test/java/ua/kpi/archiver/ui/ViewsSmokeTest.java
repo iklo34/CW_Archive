@@ -15,7 +15,10 @@ import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.repository.Database;
+import ua.kpi.archiver.ui.controller.HistoryController;
 import ua.kpi.archiver.ui.controller.MainController;
+import ua.kpi.archiver.ui.controller.NetworkController;
+import ua.kpi.archiver.ui.controller.SettingsController;
 import ua.kpi.archiver.ui.dialog.ChecksumDialog;
 import ua.kpi.archiver.ui.dialog.CreateArchiveDialog;
 import ua.kpi.archiver.ui.dialog.MetadataDialog;
@@ -61,7 +64,8 @@ class ViewsSmokeTest {
 
         onFxThread(() -> {
             FXMLLoader loader = Views.loader("main.fxml");
-            loader.setControllerFactory(type -> new MainController(facade));
+            loader.setControllerFactory(type -> type == NetworkController.class
+                    ? new NetworkController(facade) : new MainController(facade));
             Parent root = loader.load();
             Stage stage = new Stage();
             stage.setScene(new Scene(root));
@@ -78,6 +82,10 @@ class ViewsSmokeTest {
             assertNotNull(new SplitDialog(stage, archive).getDialogPane());
             assertNotNull(new MetadataDialog(stage, archive, facade.statistics(archive),
                     facade.capabilities(ArchiveFormat.ZIP), List.of()).getDialogPane());
+            Parent history = Views.load("history.fxml", new HistoryController(facade));
+            Parent settings = Views.load("settings.fxml", new SettingsController(facade, () -> { }));
+            assertNotNull(history);
+            assertNotNull(settings);
             return null;
         });
     }

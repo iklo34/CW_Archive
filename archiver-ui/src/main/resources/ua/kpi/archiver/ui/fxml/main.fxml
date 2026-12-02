@@ -10,10 +10,10 @@
         <VBox>
             <MenuBar>
                 <Menu text="Файл">
-                    <MenuItem text="Створити архів…" onAction="#onCreate" accelerator="Shortcut+N"/>
-                    <MenuItem text="Відкрити архів…" onAction="#onOpen" accelerator="Shortcut+O"/>
+                    <MenuItem fx:id="newMenuItem" text="Створити архів…" onAction="#onCreate" accelerator="Shortcut+N"/>
+                    <MenuItem fx:id="openMenuItem" text="Відкрити архів…" onAction="#onOpen" accelerator="Shortcut+O"/>
                     <Menu fx:id="recentMenu" text="Нещодавні архіви"/>
-                    <MenuItem text="Об'єднати частини…" onAction="#onMerge"/>
+                    <MenuItem fx:id="mergeMenuItem" text="Об'єднати частини…" onAction="#onMerge"/>
                     <SeparatorMenuItem/>
                     <MenuItem text="Вихід" onAction="#onExit"/>
                 </Menu>
@@ -22,7 +22,7 @@
                 </Menu>
                 <Menu text="Сервіс">
                     <MenuItem text="Історія операцій" onAction="#onHistory"/>
-                    <MenuItem text="Налаштування…" onAction="#onSettings"/>
+                    <MenuItem fx:id="settingsMenuItem" text="Налаштування…" onAction="#onSettings"/>
                 </Menu>
             </MenuBar>
             <ToolBar>
@@ -78,7 +78,9 @@
                     </TableView>
                 </SplitPane>
             </Tab>
-            <Tab fx:id="networkTab" text="Мережа"/>
+            <Tab text="Мережа">
+                <fx:include fx:id="network" source="network.fxml"/>
+            </Tab>
         </TabPane>
     </center>
     <bottom>

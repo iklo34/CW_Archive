@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" spacing="8"
+      prefWidth="960" prefHeight="520">
+    <padding><Insets topRightBottomLeft="8"/></padding>
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="Операції">
+            <TableView fx:id="logTable">
+                <placeholder><Label text="Операцій ще не було"/></placeholder>
+            </TableView>
+        </Tab>
+        <Tab text="Передачі">
+            <TableView fx:id="transferTable">
+                <placeholder><Label text="Передач ще не було"/></placeholder>
+            </TableView>
+        </Tab>
+    </TabPane>
+    <Button text="Оновити" onAction="#onRefresh"/>
+</VBox>

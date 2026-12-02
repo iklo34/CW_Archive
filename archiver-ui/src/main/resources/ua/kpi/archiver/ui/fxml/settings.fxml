@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" spacing="10" prefWidth="620">
+    <padding><Insets topRightBottomLeft="12"/></padding>
+    <GridPane styleClass="dialog-grid">
+        <columnConstraints>
+            <ColumnConstraints minWidth="170"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+        <Label text="Папка за замовчуванням:" GridPane.rowIndex="0"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="0" GridPane.columnIndex="1">
+            <TextField fx:id="defaultFolder" HBox.hgrow="ALWAYS"/>
+            <Button text="Огляд…" onAction="#onBrowseDefault"/>
+        </HBox>
+        <Label text="Рівень стиснення:" GridPane.rowIndex="1"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="1" GridPane.columnIndex="1">
+            <Slider fx:id="level" min="0" max="9" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
+                    showTickMarks="true" showTickLabels="true" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <Label text="Ім'я вузла:" GridPane.rowIndex="2"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="2" GridPane.columnIndex="1">
+            <TextField fx:id="peerName" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <Label text="Порт TCP:" GridPane.rowIndex="3"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="3" GridPane.columnIndex="1">
+            <TextField fx:id="tcpPort" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <Label text="Порт UDP:" GridPane.rowIndex="4"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="4" GridPane.columnIndex="1">
+            <TextField fx:id="udpPort" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <Label text="Папка завантажень:" GridPane.rowIndex="5"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="5" GridPane.columnIndex="1">
+            <TextField fx:id="downloadFolder" HBox.hgrow="ALWAYS"/>
+            <Button text="Огляд…" onAction="#onBrowseDownload"/>
+        </HBox>
+        <Label text="Утиліта rar:" GridPane.rowIndex="6"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="6" GridPane.columnIndex="1">
+            <TextField fx:id="rar" HBox.hgrow="ALWAYS"/>
+            <Button text="Огляд…" onAction="#onBrowseRar"/>
+        </HBox>
+        <Label text="Утиліта unrar:" GridPane.rowIndex="7"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="7" GridPane.columnIndex="1">
+            <TextField fx:id="unrar" HBox.hgrow="ALWAYS"/>
+            <Button text="Огляд…" onAction="#onBrowseUnrar"/>
+        </HBox>
+        <Label text="Утиліта ace:" GridPane.rowIndex="8"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="8" GridPane.columnIndex="1">
+            <TextField fx:id="ace" HBox.hgrow="ALWAYS"/>
+            <Button text="Огляд…" onAction="#onBrowseAce"/>
+        </HBox>
+        <Label text="Утиліта unace:" GridPane.rowIndex="9"/>
+        <HBox spacing="6" alignment="CENTER_LEFT" GridPane.rowIndex="9" GridPane.columnIndex="1">
+            <TextField fx:id="unace" HBox.hgrow="ALWAYS"/>
+            <Button text="Огляд…" onAction="#onBrowseUnace"/>
+        </HBox>
+    </GridPane>
+    <Label text="Порожній шлях до утиліти означає автоматичний пошук."/>
+    <Label fx:id="errorLabel" styleClass="result-bad" wrapText="true"/>
+    <HBox spacing="8" alignment="CENTER_RIGHT">
+        <Button text="Зберегти" defaultButton="true" onAction="#onSave"/>
+        <Button text="Скасувати" cancelButton="true" onAction="#onCancel"/>
+    </HBox>
+</VBox>

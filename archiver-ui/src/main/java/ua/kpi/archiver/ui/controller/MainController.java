@@ -48,6 +48,7 @@ import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
 import ua.kpi.archiver.ui.Alerts;
 import ua.kpi.archiver.ui.Formats;
 import ua.kpi.archiver.ui.TaskRunner;
+import ua.kpi.archiver.ui.Views;
 import ua.kpi.archiver.ui.dialog.ChecksumDialog;
 import ua.kpi.archiver.ui.dialog.CreateArchiveDialog;
 import ua.kpi.archiver.ui.dialog.MetadataDialog;
@@ -77,6 +78,10 @@ public class MainController {
 
     @FXML private Menu recentMenu;
     @FXML private MenuItem metadataMenuItem;
+    @FXML private MenuItem mergeMenuItem;
+    @FXML private MenuItem newMenuItem;
+    @FXML private MenuItem openMenuItem;
+    @FXML private MenuItem settingsMenuItem;
     @FXML private TabPane tabs;
     @FXML private Button createButton;
     @FXML private Button openButton;
@@ -97,6 +102,7 @@ public class MainController {
     @FXML private Label statusLabel;
     @FXML private ProgressBar progressBar;
     @FXML private Button cancelButton;
+    @FXML private NetworkController networkController;
 
     public MainController(ArchiveManagerFacade facade) {
         this.facade = facade;
@@ -105,6 +111,7 @@ public class MainController {
     @FXML
     private void initialize() {
         tasks = new TaskRunner(statusLabel, progressBar, cancelButton, this::window);
+        networkController.attach(tasks, this::window, this::showArchive, this::updateCommands);
         setUpTree();
         setUpTable();
         recentMenu.setOnShowing(e -> refreshRecentMenu());
@@ -139,6 +146,10 @@ public class MainController {
         boolean hasSelection = !entryTable.getSelectionModel().getSelectedItems().isEmpty();
 
         createButton.setDisable(busy);
+        newMenuItem.setDisable(busy);
+        openMenuItem.setDisable(busy);
+        mergeMenuItem.setDisable(busy);
+        recentMenu.setDisable(busy);
         openButton.setDisable(busy);
         addButton.setDisable(busy || !caps.modify());
         deleteButton.setDisable(busy || !caps.modify() || !hasSelection);
@@ -147,6 +158,8 @@ public class MainController {
         checksumButton.setDisable(busy || !exists);
         splitButton.setDisable(busy || !caps.split());
         shareButton.setDisable(busy || !exists);
+        shareButton.setText(exists && facade.isShared(archive) ? "Закрити доступ" : "Поділитися");
+        settingsMenuItem.setDisable(busy);
         metadataMenuItem.setDisable(busy || !exists);
     }
 
@@ -234,6 +247,7 @@ public class MainController {
     /** Показує архів і, якщо можливо, відкриває папку з заданим шляхом. */
     private void showArchive(Archive opened, String folderPath) {
         archive = opened;
+        tabs.getSelectionModel().selectFirst();
         TreeItem<FolderEntry> root = buildTree(opened.getRoot());
         root.setExpanded(true);
         folderTree.setRoot(root);
@@ -641,13 +655,50 @@ public class MainController {
         return answer == open ? ButtonChoice.OPEN : answer == add ? ButtonChoice.ADD : ButtonChoice.CANCEL;
     }
 
-    // ---- Команди, що реалізуються в наступних кроках ----
+    // ---- Мережа, історія, налаштування ----
 
-    @FXML private void onShare() { notReady(); }
-    @FXML private void onHistory() { notReady(); }
-    @FXML private void onSettings() { notReady(); }
+    @FXML
+    private void onShare() {
+        Archive target = archive;
+        if (facade.isShared(target)) {
+            if (Alerts.confirm(stage, "Закрити доступ до " + target.getName() + "?",
+                    "Інші вузли більше не зможуть завантажити цей архів.")) {
+                tasks.run("Закриття доступу", (listener, token) -> {
+                    facade.unshare(target);
+                    return target;
+                }, a -> shareChanged());
+            }
+            return;
+        }
+        tasks.run("Надання доступу до " + target.getName(), (listener, token) -> facade.share(target),
+                s -> shareChanged());
+    }
 
-    private void notReady() {
-        tasks.status("Команда ще не реалізована");
+    private void shareChanged() {
+        networkController.refreshShared();
+        updateCommands();
+    }
+
+    @FXML
+    private void onHistory() {
+        Views.window(stage, "Історія операцій", Views.load("history.fxml", new HistoryController(facade))).show();
+    }
+
+    @FXML
+    private void onSettings() {
+        Views.window(stage, "Налаштування", Views.load("settings.fxml", new SettingsController(facade, () -> {
+            networkController.restart();
+            updateCommands();
+        }))).showAndWait();
+    }
+
+    /** Запускає P2P-вузол після показу вікна. */
+    public void startNetwork() {
+        networkController.restart();
+    }
+
+    /** Зупиняє P2P-вузол під час закриття програми. */
+    public void shutdown() {
+        networkController.close();
     }
 }

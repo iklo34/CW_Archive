@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" spacing="8"
+      fx:controller="ua.kpi.archiver.ui.controller.NetworkController">
+    <padding><Insets topRightBottomLeft="8"/></padding>
+    <Label fx:id="nodeLabel" text="Мережу не запущено"/>
+    <SplitPane dividerPositions="0.3" VBox.vgrow="ALWAYS">
+        <VBox spacing="6">
+            <Label text="Вузли в локальній мережі"/>
+            <ListView fx:id="peerList" VBox.vgrow="ALWAYS">
+                <placeholder><Label text="Вузлів поки не знайдено"/></placeholder>
+            </ListView>
+        </VBox>
+        <VBox spacing="6">
+            <HBox spacing="6" alignment="CENTER_LEFT">
+                <Label fx:id="remoteLabel" text="Виберіть вузол"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="refreshButton" text="Оновити" onAction="#onRefresh">
+                    <tooltip><Tooltip text="Ще раз запитати список архівів вузла"/></tooltip>
+                </Button>
+                <Button fx:id="downloadButton" text="Завантажити" onAction="#onDownload">
+                    <tooltip><Tooltip text="Завантажити вибраний архів і перевірити SHA-256"/></tooltip>
+                </Button>
+            </HBox>
+            <TableView fx:id="remoteTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="remoteNameColumn" text="Ім'я" prefWidth="240"/>
+                    <TableColumn fx:id="remoteSizeColumn" text="Розмір" prefWidth="100"/>
+                    <TableColumn fx:id="remoteShaColumn" text="SHA-256" prefWidth="320"/>
+                </columns>
+                <placeholder><Label text="Немає архівів"/></placeholder>
+            </TableView>
+        </VBox>
+    </SplitPane>
+    <HBox spacing="6" alignment="CENTER_LEFT">
+        <Label text="Мої спільні архіви"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="unshareButton" text="Закрити доступ" onAction="#onUnshare">
+            <tooltip><Tooltip text="Прибрати вибраний архів зі спільного доступу"/></tooltip>
+        </Button>
+    </HBox>
+    <ListView fx:id="sharedList" prefHeight="110" minHeight="80">
+        <placeholder><Label text="Відкрийте архів і натисніть «Поділитися»"/></placeholder>
+    </ListView>
+</VBox>

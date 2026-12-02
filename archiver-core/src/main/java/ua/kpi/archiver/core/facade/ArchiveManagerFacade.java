@@ -156,6 +156,10 @@ public class ArchiveManagerFacade {
         }, a -> "Записів верхнього рівня: " + a.getEntries().size(), Archive::getId);
     }
 
+    public Optional<Archive> findArchive(long id) {
+        return archives.findById(id);
+    }
+
     public List<Archive> recentArchives() {
         return archives.findRecent(RECENT_LIMIT);
     }
@@ -167,6 +171,7 @@ public class ArchiveManagerFacade {
         journal.run(OperationType.ADD, archive.getId(), () -> {
             strategy(archive).add(archive, sources, targetFolder, listener, token);
             archives.save(archive);
+            refreshShare(archive);
             return archive;
         }, a -> "Додано: " + names(sources) + (targetFolder.isBlank() ? "" : " у " + targetFolder));
     }
@@ -176,6 +181,7 @@ public class ArchiveManagerFacade {
         journal.run(OperationType.DELETE, archive.getId(), () -> {
             strategy(archive).delete(archive, entries, listener, token);
             archives.save(archive);
+            refreshShare(archive);
             return archive;
         }, a -> "Видалено: " + String.join(", ", entries));
     }
@@ -193,6 +199,7 @@ public class ArchiveManagerFacade {
         journal.run(OperationType.EDIT_METADATA, archive.getId(), () -> {
             strategy(archive).editMetadata(archive, change, token);
             archives.save(archive);
+            refreshShare(archive);
             return archive;
         }, a -> describe(change));
     }
@@ -292,6 +299,13 @@ public class ArchiveManagerFacade {
             shared.unshare(archive.getId());
             return archive;
         }, a -> "Доступ закрито");
+    }
+
+    /** Після зміни файлу спільного архіву оновлює його SHA-256, інакше отримувачі відкинуть завантаження. */
+    private void refreshShare(Archive archive) throws IOException {
+        if (isShared(archive)) {
+            shared.share(archive.getId(), ChecksumStrategy.of(ChecksumAlgorithm.SHA256).compute(archive.getPath()));
+        }
     }
 
     public boolean isShared(Archive archive) {
