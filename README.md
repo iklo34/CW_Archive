@@ -35,6 +35,15 @@ mvn install -DskipTests
 mvn -pl archiver-ui javafx:run
 ```
 
+Самодостатній застосунок для Windows (Java окремо не потрібна) збирає `jpackage`:
+
+```
+powershell -ExecutionPolicy Bypass -File package.ps1
+```
+
+Результат: `target/dist/Archiver/Archiver.exe`. Інсталятор створюють параметри `-Type msi` або `-Type exe`
+(потрібен WiX Toolset).
+
 ## Підтримка форматів
 
 | Операція | .zip | .tar.gz | .rar | .ace |
