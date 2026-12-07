@@ -14,6 +14,18 @@
 
 ![Головне вікно](docs/images/main.png)
 
+## Завантажити й запустити (без збирання)
+
+1. Відкрийте сторінку [**Releases**](https://github.com/iklo34/CW_Archive/releases/latest)
+   і завантажте `Archiver-1.0.0-windows-x64.zip` (розділ **Assets**).
+2. Розпакуйте архів у будь-яку папку.
+3. Запустіть `Archiver\Archiver.exe`.
+
+Встановлювати Java, Maven чи щось інше не потрібно: середовище виконання вже є в папці.
+Потрібна Windows 10 або 11 (64-розрядна). Архіви `.zip` і `.tar.gz` працюють одразу; для `.rar`
+потрібен встановлений WinRAR, для `.ace` – утиліти `ace` / `unace`. Якщо Windows SmartScreen попередить
+про невідомого видавця, натисніть «Докладніше» → «Виконати все одно».
+
 ## Стек
 
 Java 21, JavaFX 21 (FXML), Maven, SQLite + Flyway, Apache Commons Compress, Zip4j,
@@ -25,7 +37,7 @@ Java 21, JavaFX 21 (FXML), Maven, SQLite + Flyway, Apache Commons Compress, Zip4
 | `archiver-p2p` | виявлення вузлів (UDP) і передача архівів (TCP) |
 | `archiver-ui` | JavaFX-інтерфейс, головний клас `ArchiverApp` |
 
-## Збирання і запуск
+## Збирання з вихідного коду (для розробників)
 
 Потрібні JDK 21+ і Maven 3.9+.
 
@@ -41,8 +53,11 @@ mvn -pl archiver-ui javafx:run
 powershell -ExecutionPolicy Bypass -File package.ps1
 ```
 
-Результат: `target/dist/Archiver/Archiver.exe`. Інсталятор створюють параметри `-Type msi` або `-Type exe`
-(потрібен WiX Toolset).
+Результат: `target/dist/Archiver/Archiver.exe` і архів `target/dist/Archiver-1.0.0-windows-x64.zip`.
+Інсталятор створюють параметри `-Type msi` або `-Type exe` (потрібен WiX Toolset).
+
+Реліз публікує GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)):
+після push тегу `v*` застосунок збирається на Windows, а zip додається до сторінки Releases.
 
 ## Підтримка форматів
 

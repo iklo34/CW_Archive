@@ -1,0 +1,42 @@
+# Збирає Archiver.exe на Windows і публікує архів у GitHub Releases під час push тегу v*.
+# Запуск вручну (workflow_dispatch) лише збирає архів і зберігає його як артефакт.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build Archiver.exe
+        shell: pwsh
+        run: ./package.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Archiver-windows-x64
+          path: target/dist/*.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem target/dist/*.zip).FullName
+          --title "Архіватор $env:GITHUB_REF_NAME"
+          --notes-file docs/release-notes.md
