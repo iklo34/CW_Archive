@@ -3,10 +3,6 @@ package ua.kpi.archiver.core.format;
 import ua.kpi.archiver.core.engine.RarCliAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 
-/**
- * Стратегія формату RAR. Можливості залежать від утиліт: з {@code rar} доступні всі операції,
- * лише з {@code unrar} — перегляд, розпакування й тестування.
- */
 public class RarStrategy extends EngineArchiveStrategy {
 
     private final RarCliAdapter adapter;

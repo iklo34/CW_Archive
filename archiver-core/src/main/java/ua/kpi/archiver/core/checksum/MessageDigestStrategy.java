@@ -6,7 +6,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
-/** Спільна реалізація для хешів з {@link MessageDigest}. */
 abstract class MessageDigestStrategy implements ChecksumStrategy {
 
     private final String jcaName;

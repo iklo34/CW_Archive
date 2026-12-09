@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Розбір виводу {@code rar v} без запуску утиліти. */
 class RarCliAdapterParserTest {
 
     private static final String OUTPUT = """

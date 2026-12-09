@@ -28,10 +28,6 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Властивості архіву й редагування метаданих (ФВ-06): коментар архіву, дата зміни
- * та POSIX-права вибраних записів (або всіх, якщо нічого не вибрано).
- */
 public final class MetadataDialogController extends Dialog<MetadataChange> {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm[:ss]");

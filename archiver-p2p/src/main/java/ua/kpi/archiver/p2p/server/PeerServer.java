@@ -20,10 +20,7 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * TCP-сервер вузла: віддає перелік спільних архівів і їхній вміст, починаючи з потрібного зміщення
- * (докачування). Кожне з'єднання обслуговується у власному віртуальному потоці й виконує один запит.
- */
+/** TCP-сервер вузла: віддає список спільних архівів і їхній вміст. */
 public class PeerServer implements Closeable {
 
     private static final Logger LOG = Logger.getLogger(PeerServer.class.getName());
@@ -33,7 +30,6 @@ public class PeerServer implements Closeable {
     private final ServerSocket socket;
     private final Thread acceptor;
 
-    /** Запускає сервер на порту {@code port} (0 — будь-який вільний). */
     public PeerServer(int port, SharedArchiveSource source) throws IOException {
         this.source = source;
         this.socket = new ServerSocket();
@@ -50,6 +46,7 @@ public class PeerServer implements Closeable {
         while (!socket.isClosed()) {
             try {
                 Socket client = socket.accept();
+                // кожне з'єднання обслуговується в окремому віртуальному потоці
                 Thread.ofVirtual().name("p2p-connection").start(() -> serve(client));
             } catch (SocketException closed) {
                 return;
@@ -72,7 +69,6 @@ public class PeerServer implements Closeable {
             }
             out.flush();
         } catch (IOException e) {
-            // Клієнт обірвав з'єднання — звичайна ситуація для докачування.
             LOG.log(Level.FINE, "З'єднання з " + client.getRemoteSocketAddress() + " перервано", e);
         }
     }

@@ -38,10 +38,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/** Діалог створення архіву (ФВ-01): джерела, файл, формат, рівень стиснення, розмір частини й коментар. */
 public final class CreateArchiveDialogController extends Dialog<CreateArchiveDialogController.Request> {
 
-    /** Що створити; {@code partSize == 0} — не розбивати. */
     public record Request(Path target, ArchiveFormat format, List<Path> sources, CreateOptions options, long partSize) {
     }
 
@@ -63,10 +61,6 @@ public final class CreateArchiveDialogController extends Dialog<CreateArchiveDia
     @FXML private Label partHint;
     @FXML private TextArea comment;
 
-    /**
-     * @param folder       папка для нового архіву, якщо джерел ще немає
-     * @param openSettings відкриває налаштування, щоб указати шлях до утиліти
-     */
     public CreateArchiveDialogController(Window owner, Function<ArchiveFormat, FormatCapabilities> capabilities,
                                          Consumer<Window> openSettings, List<Path> initialSources,
                                          Path folder, int defaultLevel) {
@@ -157,8 +151,6 @@ public final class CreateArchiveDialogController extends Dialog<CreateArchiveDia
         refreshCapabilities();
     }
 
-    // ---- Джерела ----
-
     @FXML
     private void onAddFiles() {
         FileChooser chooser = new FileChooser();
@@ -216,7 +208,6 @@ public final class CreateArchiveDialogController extends Dialog<CreateArchiveDia
                 sources.getItems().add(normalized);
             }
         }
-        // Перше джерело підказує ім'я архіву, поки користувач не задав власне.
         if (target.getText().isBlank() && !sources.getItems().isEmpty()) {
             Path first = sources.getItems().getFirst();
             Path dir = first.getParent() == null ? first : first.getParent();
@@ -226,8 +217,6 @@ public final class CreateArchiveDialogController extends Dialog<CreateArchiveDia
             target.setText(dir.resolve(base + format.getValue().defaultExtension()).toString());
         }
     }
-
-    // ---- Файл архіву ----
 
     @FXML
     private void onBrowse() {
@@ -253,7 +242,6 @@ public final class CreateArchiveDialogController extends Dialog<CreateArchiveDia
         }
     }
 
-    /** Замінює розширення в імені файлу архіву при зміні формату. */
     private void changeExtension(ArchiveFormat old, ArchiveFormat value) {
         Path now = DialogSupport.path(target);
         if (now == null || now.getFileName() == null) {

@@ -7,14 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * Файл або папка з файлової системи разом з іменем, під яким вони потрапляють в архів.
- *
- * @param entryName шлях усередині архіву з роздільником {@code /}, без кінцевого слеша
- */
 record SourceFile(Path path, String entryName, boolean directory, long size) {
 
-    /** Розгортає вибрані джерела в плаский список: кожне джерело йде в корінь архіву під своїм іменем. */
     static List<SourceFile> collect(List<Path> sources) throws IOException {
         List<SourceFile> result = new ArrayList<>();
         for (Path source : sources) {

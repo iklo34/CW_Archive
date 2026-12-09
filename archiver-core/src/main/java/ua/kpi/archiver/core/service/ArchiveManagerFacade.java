@@ -61,8 +61,8 @@ import java.util.Optional;
 import java.util.concurrent.CancellationException;
 
 /**
- * Єдина точка входу для UI (Facade). Приховує вибір стратегії формату, обчислення контрольних сум,
- * тестування, журнал операцій і роботу з базою даних. Методи синхронні: UI викликає їх у фонових задачах.
+ * Фасад ядра (патерн Facade): єдина точка входу для інтерфейсу.
+ * Обирає стратегію формату, веде журнал і зберігає результати в БД.
  */
 public class ArchiveManagerFacade {
 
@@ -98,7 +98,6 @@ public class ArchiveManagerFacade {
         reloadTools();
     }
 
-    /** Відкриває базу в стандартному місці й створює фасад. */
     public static ArchiveManagerFacade openDefault() {
         return new ArchiveManagerFacade(Database.open(Database.defaultLocation()));
     }
@@ -111,7 +110,6 @@ public class ArchiveManagerFacade {
         return settings;
     }
 
-    /** Перечитує шляхи до утиліт: задані в налаштуваннях мають пріоритет над знайденими автоматично. */
     public final void reloadTools() {
         ToolPaths tools = settings.getToolPaths().orElse(ToolPaths.detect());
         strategies = ArchiveStrategyProvider.withDefaults(tools, passwords);
@@ -121,13 +119,6 @@ public class ArchiveManagerFacade {
         return strategies.forFormat(format).capabilities();
     }
 
-    // ---- Створення й відкриття ----
-
-    /**
-     * Створює архів (ФВ-01), рахує його SHA-256, реєструє в історії та журналі.
-     *
-     * @return створений і відкритий архів
-     */
     public Archive createArchive(Path target, ArchiveFormat format, List<Path> sources, CreateOptions options,
                                  ProgressListener listener, CancellationToken token) throws IOException {
         ArchiveStrategy strategy = strategies.forFormat(format);
@@ -143,7 +134,6 @@ public class ArchiveManagerFacade {
                 Archive::getId);
     }
 
-    /** Відкриває архів (ФВ-02): читає дерево записів і додає архів у список нещодавніх. */
     public Archive open(Path path) throws IOException {
         ArchiveStrategy strategy = strategies.forFile(path);
         Long knownId = archives.findByPath(path).map(Archive::getId).orElse(null);
@@ -158,10 +148,6 @@ public class ArchiveManagerFacade {
         }, a -> "Записів верхнього рівня: " + a.getEntries().size(), Archive::getId);
     }
 
-    /**
-     * Запам'ятовує пароль архіву до закриття програми. Якщо операція завершилася
-     * {@link ua.kpi.archiver.core.security.PasswordRequiredException}, після цього її слід повторити.
-     */
     public void setPassword(Path archive, String password) {
         passwords.put(archive, password);
     }
@@ -173,8 +159,6 @@ public class ArchiveManagerFacade {
     public List<Archive> recentArchives() {
         return archives.findRecent(RECENT_LIMIT);
     }
-
-    // ---- Зміна вмісту ----
 
     public void addEntries(Archive archive, List<Path> sources, String targetFolder,
                            ProgressListener listener, CancellationToken token) throws IOException {
@@ -196,7 +180,6 @@ public class ArchiveManagerFacade {
         }, a -> "Видалено: " + String.join(", ", entries));
     }
 
-    /** Розпаковує весь архів (порожня колекція) або вибрані записи (ФВ-05). */
     public void extract(Archive archive, Collection<String> entries, Path destination,
                         ProgressListener listener, CancellationToken token) throws IOException {
         journal.run(OperationType.EXTRACT, archive.getId(), () -> {
@@ -214,9 +197,6 @@ public class ArchiveManagerFacade {
         }, a -> describe(change));
     }
 
-    // ---- Перевірки ----
-
-    /** Тестує архів (ФВ-08) і зберігає результат. */
     public TestResult test(Archive archive, ProgressListener listener, CancellationToken token) throws IOException {
         return journal.run(OperationType.TEST, archive.getId(), () -> {
             TestResult result = strategy(archive).test(archive, listener, token);
@@ -224,11 +204,6 @@ public class ArchiveManagerFacade {
         }, r -> r.status() + ": " + firstLine(r.message()));
     }
 
-    /**
-     * Обчислює контрольну суму файлу архіву (ФВ-07) і, якщо задано еталон, порівнює з ним.
-     *
-     * @param expected еталонне значення або {@code null}
-     */
     public ChecksumRecord computeChecksum(Archive archive, ChecksumAlgorithm algorithm, String expected,
                                           ProgressListener listener, CancellationToken token) throws IOException {
         return journal.run(OperationType.CHECKSUM, archive.getId(), () -> {
@@ -248,7 +223,6 @@ public class ArchiveManagerFacade {
         return checksums.findByArchive(archive.getId());
     }
 
-    /** Маніфест SFV зі збережених у архіві CRC-32 записів. */
     public String entryChecksumManifest(Archive archive) {
         ChecksumVisitor visitor = new ChecksumVisitor();
         archive.accept(visitor);
@@ -261,9 +235,6 @@ public class ArchiveManagerFacade {
         return visitor;
     }
 
-    // ---- Томи ----
-
-    /** Розбиває архів на частини (ФВ-09) і зберігає томи з їхніми SHA-256. */
     public List<ArchiveVolume> split(Archive archive, long partSize, Path destination,
                                      ProgressListener listener, CancellationToken token) throws IOException {
         return journal.run(OperationType.SPLIT, archive.getId(), () -> {
@@ -278,7 +249,6 @@ public class ArchiveManagerFacade {
         return volumes.findByArchive(archive.getId());
     }
 
-    /** Об'єднує частини в один архів і відкриває його. */
     public Archive merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token)
             throws IOException {
         ArchiveFormat format = VolumeSplitter.formatOf(anyVolume).orElseThrow(() ->
@@ -294,13 +264,9 @@ public class ArchiveManagerFacade {
         return open(output);
     }
 
-    // ---- Спільний доступ ----
-
-    /** Архів разом із позначкою спільного доступу. */
     public record SharedEntry(Archive archive, SharedArchive shared) {
     }
 
-    /** Надає архів у спільний доступ (ФВ-14); SHA-256 потрібен отримувачам для перевірки. */
     public SharedArchive share(Archive archive) throws IOException {
         return journal.run(OperationType.SHARE, archive.getId(), () -> {
             String sha = ChecksumStrategy.of(ChecksumAlgorithm.SHA256).compute(archive.getPath());
@@ -315,7 +281,6 @@ public class ArchiveManagerFacade {
         }, a -> "Доступ закрито");
     }
 
-    /** Після зміни файлу спільного архіву оновлює його SHA-256, інакше отримувачі відкинуть завантаження. */
     private void refreshShare(Archive archive) throws IOException {
         if (isShared(archive)) {
             shared.share(archive.getId(), ChecksumStrategy.of(ChecksumAlgorithm.SHA256).compute(archive.getPath()));
@@ -327,7 +292,6 @@ public class ArchiveManagerFacade {
                 && shared.findByArchive(archive.getId()).map(SharedArchive::active).orElse(false);
     }
 
-    /** Активні спільні архіви, файли яких ще існують. */
     public List<SharedEntry> sharedArchives() {
         List<SharedEntry> result = new ArrayList<>();
         for (SharedArchive s : shared.findActive()) {
@@ -342,14 +306,10 @@ public class ArchiveManagerFacade {
         return sharedArchives().stream().filter(e -> e.archive().getId() == archiveId).findFirst();
     }
 
-    // ---- P2P ----
-
-    /** Підключає мережевий транспорт (його створює модуль p2p під час запуску вузла). */
     public void setTransport(PeerTransport transport) {
         this.transport = transport;
     }
 
-    /** Запам'ятовує вузол, знайдений у мережі, або оновлює його стан. */
     public void savePeer(Peer peer) {
         peers.save(peer);
     }
@@ -358,18 +318,10 @@ public class ArchiveManagerFacade {
         return peers.findAll();
     }
 
-    /** Спільні архіви віддаленого вузла (ФВ-15). */
     public List<RemoteArchive> remoteArchives(Peer peer) throws IOException {
         return requireTransport().list(peer);
     }
 
-    /**
-     * Завантажує архів з іншого вузла в папку (ФВ-15, ФВ-16). Дані пишуться в тимчасовий
-     * {@code .part}-файл, тож перерване завантаження наступного разу продовжується з місця обриву.
-     * Після передачі звіряється SHA-256; якщо файл пошкоджено, він завантажується повторно один раз.
-     *
-     * @return завантажений і відкритий архів
-     */
     public Archive download(Peer peer, RemoteArchive remote, Path folder,
                             ProgressListener listener, CancellationToken token) throws IOException {
         PeerTransport net = requireTransport();
@@ -393,8 +345,8 @@ public class ArchiveManagerFacade {
         try {
             journal.run(OperationType.DOWNLOAD, record.getId(), () -> {
                 net.download(peer, remote, part, listener, token);
+                // пошкоджений файл не докачується, а завантажується ще раз з нуля
                 if (!sha256.matches(sha, sha256.compute(part))) {
-                    // Пошкоджені дані не докачуються, а завантажуються заново.
                     Files.deleteIfExists(part);
                     net.download(peer, remote, part, listener, token);
                     if (!sha256.matches(sha, sha256.compute(part))) {
@@ -431,7 +383,6 @@ public class ArchiveManagerFacade {
         return net;
     }
 
-    /** Лише ім'я файлу без шляху й недопустимих символів: ім'я приходить з мережі. */
     static String safeFileName(String remoteName) {
         String name = remoteName == null ? "" : remoteName.replace('\\', '/');
         name = name.substring(name.lastIndexOf('/') + 1)
@@ -446,7 +397,6 @@ public class ArchiveManagerFacade {
         return name;
     }
 
-    /** {@code a.zip}, якщо вільне, інакше {@code a (1).zip}, {@code a (2).zip}… */
     private static Path uniqueTarget(Path folder, String name) {
         Path target = folder.resolve(name);
         String extension = ArchiveFormat.fromFileName(name)
@@ -467,8 +417,6 @@ public class ArchiveManagerFacade {
         }
     }
 
-    // ---- Історія ----
-
     public List<OperationLog> history(int limit) {
         return logs.findRecent(limit);
     }
@@ -476,8 +424,6 @@ public class ArchiveManagerFacade {
     public List<TestResult> testHistory(Archive archive) {
         return testResults.findByArchive(archive.getId());
     }
-
-    // ---- Допоміжне ----
 
     private ArchiveStrategy strategy(Archive archive) {
         return strategies.forFormat(archive.getFormat());

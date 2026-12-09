@@ -7,10 +7,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Архів як об'єкт предметної області. Метадані зберігаються в БД,
- * а дерево записів читається з файлу і в БД не потрапляє.
- */
 public class Archive {
 
     private Long id;
@@ -46,7 +42,6 @@ public class Archive {
         return path;
     }
 
-    /** Змінює шлях; ім'я архіву береться з імені файлу. */
     public void setPath(Path path) {
         this.path = Objects.requireNonNull(path, "path");
         this.name = path.getFileName().toString();
@@ -108,7 +103,6 @@ public class Archive {
         this.modifiedAt = modifiedAt;
     }
 
-    /** Корінь дерева записів. */
     public FolderEntry getRoot() {
         return root;
     }
@@ -117,12 +111,10 @@ public class Archive {
         this.root = Objects.requireNonNull(root, "root");
     }
 
-    /** Записи верхнього рівня архіву. */
     public List<ArchiveEntry> getEntries() {
         return root.getChildren();
     }
 
-    /** Обходить усе дерево записів відвідувачем. */
     public void accept(ArchiveVisitor visitor) {
         root.accept(visitor);
     }

@@ -5,7 +5,6 @@ import javafx.scene.control.ButtonType;
 import javafx.stage.Window;
 import ua.kpi.archiver.core.service.OperationJournal;
 
-/** Стандартні повідомлення користувачу українською мовою. */
 public final class Alerts {
 
     private Alerts() {
@@ -27,7 +26,6 @@ public final class Alerts {
         show(owner, Alert.AlertType.WARNING, "Увага", header, message);
     }
 
-    /** @return {@code true}, якщо користувач натиснув «Так» */
     public static boolean confirm(Window owner, String header, String message) {
         ButtonType yes = new ButtonType("Так", ButtonType.YES.getButtonData());
         ButtonType no = new ButtonType("Ні", ButtonType.NO.getButtonData());

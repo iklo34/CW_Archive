@@ -10,10 +10,7 @@ import java.time.LocalDateTime;
 import java.util.concurrent.CancellationException;
 import java.util.function.Function;
 
-/**
- * Журнал операцій (ФВ-11): кожна операція фасаду пишеться як «виконується», а після завершення —
- * з результатом, часом і зрозумілим описом помилки.
- */
+/** Журнал операцій: записує початок кожної операції, а потім її результат або помилку. */
 public class OperationJournal {
 
     @FunctionalInterface
@@ -27,13 +24,6 @@ public class OperationJournal {
         this.repository = repository;
     }
 
-    /**
-     * Виконує операцію з записом у журнал.
-     *
-     * @param archiveId  архів, до якого належить операція, або {@code null}
-     * @param details    опис успішного результату; отримує результат операції
-     * @param resultArchiveId архів результату (наприклад, щойно створений), якщо до операції його не було
-     */
     <T> T run(OperationType type, Long archiveId, Operation<T> operation,
               Function<T, String> details, Function<T, Long> resultArchiveId) throws IOException {
         OperationLog log = repository.save(new OperationLog(null, archiveId, type, LocalDateTime.now(), null,
@@ -63,7 +53,6 @@ public class OperationJournal {
                 status, details));
     }
 
-    /** Повідомлення про помилку зрозумілою мовою для журналу й UI. */
     public static String describe(Throwable e) {
         String message = e.getMessage();
         return switch (e) {

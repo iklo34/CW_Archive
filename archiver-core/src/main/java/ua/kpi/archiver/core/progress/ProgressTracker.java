@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/** Копіює потоки з підрахунком загального прогресу операції та перевіркою скасування. */
 public final class ProgressTracker {
 
     private static final int BUFFER_SIZE = 64 * 1024;
@@ -21,7 +20,6 @@ public final class ProgressTracker {
         this.token = token;
     }
 
-    /** Копіює {@code in} у {@code out}; потоки не закриваються. */
     public void copy(InputStream in, OutputStream out) throws IOException {
         byte[] buffer = new byte[BUFFER_SIZE];
         int read;
@@ -32,7 +30,6 @@ public final class ProgressTracker {
         }
     }
 
-    /** Копіює {@code in} у {@code out} з перевіркою скасування, але без підрахунку прогресу. */
     public void transfer(InputStream in, OutputStream out) throws IOException {
         byte[] buffer = new byte[BUFFER_SIZE];
         int read;
@@ -42,7 +39,6 @@ public final class ProgressTracker {
         }
     }
 
-    /** Обгортає потік так, що кожен прочитаний байт зараховується до прогресу; читання перевіряє скасування. */
     public InputStream counting(InputStream in) {
         return new FilterInputStream(in) {
             @Override

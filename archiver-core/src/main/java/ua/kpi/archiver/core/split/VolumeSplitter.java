@@ -19,15 +19,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * Розбиття файлу на частини {@code .001}, {@code .002}… і об'єднання частин, а також розпізнавання
- * томів різних форматів ({@code .partN.rar}, {@code .z01}).
- */
 public final class VolumeSplitter {
 
-    /** Мінімальний розмір частини — 64 КБ (обмеження й томів ZIP). */
     public static final long MIN_PART_SIZE = 64 * 1024;
-    /** Найбільший розмір тому ZIP: 4 ГБ мінус 1 байт. */
     public static final long MAX_ZIP_PART_SIZE = 0xFFFFFFFFL;
 
     private static final Pattern RAW_PART = Pattern.compile("^(.+)\\.(\\d{3})$");
@@ -44,10 +38,6 @@ public final class VolumeSplitter {
         }
     }
 
-    /**
-     * Ділить файл на частини {@code <ім'я>.001}, {@code .002}… у папці {@code destDir}.
-     * Якщо операція не вдалася (бракує місця, скасування), створені частини видаляються.
-     */
     public static List<Path> splitRaw(Path file, Path destDir, long partSize,
                                       ProgressListener listener, CancellationToken token) throws IOException {
         checkPartSize(partSize);
@@ -85,7 +75,6 @@ public final class VolumeSplitter {
         return parts;
     }
 
-    /** Склеює частини {@code .001}, {@code .002}… (за будь-якою з них) у файл {@code output}. */
     public static void mergeRaw(Path anyPart, Path output, ProgressListener listener, CancellationToken token)
             throws IOException {
         List<Path> parts = rawParts(anyPart);
@@ -103,7 +92,6 @@ public final class VolumeSplitter {
         }
     }
 
-    /** Усі наявні частини набору {@code .001…} по порядку, починаючи з першої. */
     public static List<Path> rawParts(Path anyPart) throws IOException {
         Matcher m = RAW_PART.matcher(anyPart.getFileName().toString());
         if (!m.matches()) {
@@ -127,7 +115,6 @@ public final class VolumeSplitter {
         return RAW_PART.matcher(file.getFileName().toString()).matches();
     }
 
-    /** Ім'я файлу, який вийде після об'єднання частин (без номера тому). */
     public static String mergedName(Path anyVolume) {
         String name = anyVolume.getFileName().toString();
         Matcher m;
@@ -143,11 +130,6 @@ public final class VolumeSplitter {
         return name;
     }
 
-    /**
-     * Перевіряє, що в папці немає файлів, які розбиття перезаписало б, а скасування — видалило.
-     *
-     * @throws FileAlreadyExistsException якщо знайдено чужий том або архів з таким самим ім'ям
-     */
     public static void checkNoVolumes(Path archive, Path destDir) throws IOException {
         if (!Files.isDirectory(destDir)) {
             return;
@@ -162,12 +144,10 @@ public final class VolumeSplitter {
         }
     }
 
-    /** Формат архіву, до якого належить том: {@code a.tar.gz.003} → TAR_GZ, {@code a.part2.rar} → RAR, {@code a.z01} → ZIP. */
     public static Optional<ArchiveFormat> formatOf(Path volume) {
         return ArchiveFormat.fromFileName(mergedName(volume));
     }
 
-    /** Файли тому в папці, імена яких починаються з {@code prefix} і відповідають шаблону, за номером. */
     public static List<Path> listVolumes(Path dir, Pattern pattern) throws IOException {
         try (Stream<Path> files = Files.list(dir)) {
             return files.filter(p -> pattern.matcher(p.getFileName().toString()).matches())
@@ -186,7 +166,6 @@ public final class VolumeSplitter {
             try {
                 Files.deleteIfExists(file);
             } catch (IOException ignored) {
-                // Видаляємо все, що можна; решта лишиться — краще, ніж приховати початкову помилку.
             }
         }
     }

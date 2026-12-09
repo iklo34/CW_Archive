@@ -20,11 +20,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Локальна база SQLite вузла: підключення, міграції Flyway і допоміжні методи JDBC для репозиторіїв.
- * Кожна операція відкриває власне з'єднання з увімкненими зовнішніми ключами, тому базою безпечно
- * користуватися з фонових потоків UI і мережевого модуля.
- */
+/** Підключення до SQLite і створення схеми міграціями Flyway. */
 public class Database {
 
     @FunctionalInterface
@@ -48,14 +44,12 @@ public class Database {
         config.setJournalMode(SQLiteConfig.JournalMode.WAL);
     }
 
-    /** Відкриває базу і застосовує міграції {@code db/migration}. */
     public static Database open(Path file) {
         Database db = new Database(file);
         db.migrate();
         return db;
     }
 
-    /** Стандартне розташування: {@code %APPDATA%\ArchiFax\archifax.db} або {@code ~/.archifax/archifax.db}. */
     public static Path defaultLocation() {
         String appData = System.getenv("APPDATA");
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
@@ -97,7 +91,6 @@ public class Database {
         return list.isEmpty() ? Optional.empty() : Optional.of(list.getFirst());
     }
 
-    /** @return кількість змінених рядків */
     public int update(String sql, Object... params) {
         try (Connection c = connect(); PreparedStatement ps = c.prepareStatement(sql)) {
             bind(ps, params);
@@ -107,7 +100,6 @@ public class Database {
         }
     }
 
-    /** @return згенерований первинний ключ */
     public long insert(String sql, Object... params) {
         try (Connection c = connect(); PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bind(ps, params);
@@ -123,7 +115,6 @@ public class Database {
         }
     }
 
-    /** Перетворює значення Java у типи SQLite: дати й шляхи — текст, логічні — 0/1, переліки — ім'я. */
     private static void bind(PreparedStatement ps, Object[] params) throws SQLException {
         for (int i = 0; i < params.length; i++) {
             Object p = params[i];
@@ -139,8 +130,6 @@ public class Database {
             ps.setObject(i + 1, value);
         }
     }
-
-    // Читання значень із ResultSet з тими самими перетвореннями.
 
     public static LocalDateTime dateTime(ResultSet rs, String column) throws SQLException {
         String s = rs.getString(column);

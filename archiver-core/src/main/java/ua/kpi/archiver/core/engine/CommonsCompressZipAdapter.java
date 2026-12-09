@@ -33,10 +33,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 
-/** Адаптер ZIP поверх Apache Commons Compress; зашифровані записи читає {@link ZipDecryptor}. */
 public class CommonsCompressZipAdapter implements ArchiveEngine {
 
-    /** Код методу стиснення, яким позначено записи, зашифровані AES. */
     private static final int AES_METHOD = 99;
 
     private final PasswordVault passwords;
@@ -204,7 +202,6 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
                 if (e.getSize() >= 0 && size != e.getSize()) {
                     return "розмір не збігається: очікувано " + e.getSize() + ", прочитано " + size;
                 }
-                // AES (AE-2) не зберігає CRC: цілісність уже перевірив код автентифікації під час читання.
                 if (e.getMethod() != AES_METHOD && e.getCrc() >= 0 && crc.getValue() != e.getCrc()) {
                     return String.format("CRC-32 не збігається: очікувано %08X, обчислено %08X", e.getCrc(), crc.getValue());
                 }
@@ -222,7 +219,6 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         };
     }
 
-    /** Коментар читає Zip4j: Commons Compress його не надає, а {@code java.util.zip} відкидає зашифровані архіви. */
     @Override
     public String readComment(Path archive) throws IOException {
         try (net.lingala.zip4j.ZipFile zip = new net.lingala.zip4j.ZipFile(archive.toFile())) {
@@ -232,7 +228,6 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         }
     }
 
-    /** Переписує центральний каталог з новими датами, правами й коментарем; стиснуті дані копіюються як є. */
     @Override
     public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
                                CancellationToken token) throws IOException {
@@ -264,7 +259,6 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         }
     }
 
-    /** Штатні томи ZIP: {@code ім'я.z01}, {@code .z02}…, останній — {@code ім'я.zip}. */
     @Override
     public List<Path> split(Path archive, Path destDir, long partSize,
                             ProgressListener listener, CancellationToken token) throws IOException {
@@ -332,7 +326,6 @@ public class CommonsCompressZipAdapter implements ArchiveEngine {
         }
     }
 
-    /** Commons Compress скидає ознаку шифрування під час копіювання, тож перезапис зіпсував би записи. */
     private static void requireNotEncrypted(ZipFile zip) throws IOException {
         if (Collections.list(zip.getEntries()).stream().anyMatch(ZipDecryptor::isEncrypted)) {
             throw new IOException("Зміна, розбиття й об'єднання запаролених архівів ZIP не підтримуються");

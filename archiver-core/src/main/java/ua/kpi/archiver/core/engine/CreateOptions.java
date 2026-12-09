@@ -1,11 +1,5 @@
 package ua.kpi.archiver.core.engine;
 
-/**
- * Параметри створення архіву.
- *
- * @param compressionLevel рівень стиснення від 0 (без стиснення) до 9 (максимальний)
- * @param comment          коментар архіву або {@code null}; ігнорується форматами без коментарів
- */
 public record CreateOptions(int compressionLevel, String comment) {
 
     public static final int DEFAULT_LEVEL = 6;

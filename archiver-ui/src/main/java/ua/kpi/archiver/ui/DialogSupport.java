@@ -14,7 +14,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Objects;
 
-/** Спільні заготовки для діалогів: кнопки українською, сітка «підпис — поле», розбір шляхів. */
 public final class DialogSupport {
 
     public static final ButtonType CANCEL = new ButtonType("Скасувати", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -22,7 +21,6 @@ public final class DialogSupport {
     private DialogSupport() {
     }
 
-    /** Налаштовує заголовок, власника, стилі й кнопки; повертає кнопку підтвердження. */
     public static ButtonType setUp(Dialog<?> dialog, Window owner, String title, String header, String okText) {
         dialog.initOwner(owner);
         dialog.setTitle(title);
@@ -36,7 +34,6 @@ public final class DialogSupport {
         return ok;
     }
 
-    /** Сітка з двох колонок: підписи й поля, друга колонка розтягується. */
     public static GridPane grid() {
         GridPane grid = new GridPane();
         grid.getStyleClass().add("dialog-grid");
@@ -54,7 +51,6 @@ public final class DialogSupport {
         return label;
     }
 
-    /** Шлях із текстового поля або {@code null}, якщо поле порожнє чи шлях некоректний. */
     public static Path path(TextField field) {
         String text = Objects.requireNonNullElse(field.getText(), "").strip();
         if (text.isEmpty()) {

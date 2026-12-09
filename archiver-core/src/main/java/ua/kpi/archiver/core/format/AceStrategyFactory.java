@@ -5,7 +5,6 @@ import ua.kpi.archiver.core.engine.ToolPaths;
 import ua.kpi.archiver.core.engine.UnaceCliAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 
-/** Створює стратегію ACE з утилітами unace / ACE 2.x. */
 public class AceStrategyFactory extends ArchiveStrategyFactory {
 
     private final ToolPaths tools;

@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.zip.CRC32;
 
-/** CRC-32 на основі {@link CRC32}; результат — 8 hex-цифр. */
 public class Crc32Strategy implements ChecksumStrategy {
 
     @Override

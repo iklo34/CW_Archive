@@ -12,11 +12,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/**
- * Запускає консольну утиліту, збирає її вивід (stdout + stderr) і підтримує скасування.
- * Вивід передається слухачу фрагментами, розділеними {@code \r}, {@code \n} або {@code \b},
- * щоб можна було відстежувати відсотки виконання, які утиліти оновлюють в одному рядку.
- */
+/** Запускає консольну утиліту, збирає її вивід і підтримує скасування. */
 public class ProcessRunner {
 
     public record Result(int exitCode, String output) {
@@ -27,7 +23,6 @@ public class ProcessRunner {
         return run(command, null, charset, token, fragmentListener);
     }
 
-    /** @param workDir робоча папка процесу або {@code null} для поточної */
     public Result run(List<String> command, Path workDir, Charset charset, CancellationToken token,
                       Consumer<String> fragmentListener) throws IOException {
         ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
@@ -71,6 +66,7 @@ public class ProcessRunner {
                 synchronized (output) {
                     output.append((char) c);
                 }
+                // утиліти оновлюють відсотки в тому самому рядку, тому ділимо вивід і по \r та \b
                 if (c == '\r' || c == '\n' || c == '\b') {
                     if (!fragment.isEmpty()) {
                         listener.accept(fragment.toString());
@@ -84,7 +80,7 @@ public class ProcessRunner {
                 listener.accept(fragment.toString());
             }
         } catch (IOException ignored) {
-            // Процес завершено або знищено — решта виводу не потрібна.
+            // процес уже завершено, решта виводу не потрібна
         }
     }
 }

@@ -20,19 +20,13 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Адаптер ACE поверх консольних утиліт {@code unace} (перегляд, розпакування) та {@code ace}
- * (створення, лише ACE 2.x). WinRAR прибрав підтримку ACE у версії 5.70 через CVE-2018-20250,
- * тому формат обробляється тільки зовнішніми утилітами. Змінювати наявні ACE-архіви не можна.
- */
+/** Адаптер консольних утиліт ace і unace. */
 public class UnaceCliAdapter implements ArchiveEngine {
 
-    /** Рядок списку {@code unace v}: дата|час|стиснуто|розмір|ступінь|ім'я. */
     private static final Pattern LINE = Pattern.compile(
             "^\\s*(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2,4})\\s*[|│]\\s*(\\d{1,2}):(\\d{2})\\s*[|│]\\s*(\\d+)\\s*[|│]"
                     + "\\s*(\\d+)\\s*[|│]\\s*\\d+%\\s*[|│]\\s*(.+)$");
 
-    /** Консоль Windows для утиліт DOS-епохи використовує OEM-кодування. */
     private static final Charset CHARSET = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")
             ? Charset.forName("IBM866") : StandardCharsets.UTF_8;
 
@@ -40,10 +34,6 @@ public class UnaceCliAdapter implements ArchiveEngine {
     private final Path ace;
     private final ProcessRunner runner;
 
-    /**
-     * @param unace шлях до {@code unace} або {@code null}
-     * @param ace   шлях до консольного ACE 2.x або {@code null}
-     */
     public UnaceCliAdapter(Path unace, Path ace, ProcessRunner runner) {
         this.unace = unace;
         this.ace = ace;
@@ -82,10 +72,6 @@ public class UnaceCliAdapter implements ArchiveEngine {
         listener.onProgress(1, 1);
     }
 
-    /**
-     * Створює архів утилітою ACE 2.x. Кожне джерело додається з його батьківської папки, щоб у архіві
-     * лишалося тільки власне ім'я; рекурсія вмикається лише для папок.
-     */
     @Override
     public void create(Path archive, List<Path> sources, CreateOptions options,
                        ProgressListener listener, CancellationToken token) throws IOException {
@@ -136,7 +122,6 @@ public class UnaceCliAdapter implements ArchiveEngine {
         throw new UnsupportedOperationException("Об'єднання томів ACE не підтримується");
     }
 
-    /** Розбирає вивід {@code unace v}; папки відновлюються зі шляхів файлів. */
     static FolderEntry parseListing(String output) {
         FolderEntry root = FolderEntry.root();
         for (String line : output.split("\\R")) {

@@ -5,7 +5,6 @@ import ua.kpi.archiver.core.model.FileEntry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Розбір локалізованого виводу {@code rar t}. */
 class CliTestVerifierTest {
 
     private static FileEntry file(String path) {

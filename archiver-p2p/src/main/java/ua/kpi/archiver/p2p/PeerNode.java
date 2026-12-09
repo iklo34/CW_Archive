@@ -21,10 +21,7 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * Вузол P2P-мережі: одночасно сервер (віддає спільні архіви) і клієнт (завантажує чужі),
- * плюс служба виявлення. Підключає клієнт до фасаду як {@link ua.kpi.archiver.core.service.PeerTransport}.
- */
+/** Вузол P2P-мережі: одночасно сервер, клієнт і служба виявлення. */
 public final class PeerNode implements Closeable {
 
     private static final Logger LOG = Logger.getLogger(PeerNode.class.getName());
@@ -39,7 +36,6 @@ public final class PeerNode implements Closeable {
         this.discovery = discovery;
     }
 
-    /** Запускає вузол з портами й ім'ям із налаштувань. */
     public static PeerNode start(ArchiveManagerFacade facade, DiscoveryService.Listener listener) throws IOException {
         AppSettings settings = facade.getSettings();
         int udpPort = settings.getUdpPort();
@@ -47,7 +43,6 @@ public final class PeerNode implements Closeable {
                 (self) -> DiscoveryService.forLan(self, udpPort, saving(facade, listener)));
     }
 
-    /** Варіант для тестів: власна служба виявлення. */
     static PeerNode start(ArchiveManagerFacade facade, int tcpPort, int udpPort,
                           java.util.function.Function<Hello, DiscoveryService> discoveryFactory) throws IOException {
         PeerServer server = new PeerServer(tcpPort, sharedSource(facade));
@@ -64,7 +59,6 @@ public final class PeerNode implements Closeable {
         return new PeerNode(facade, server, discovery);
     }
 
-    /** Зберігає знайдені вузли в БД (для журналу передач) і передає список далі. */
     private static DiscoveryService.Listener saving(ArchiveManagerFacade facade, DiscoveryService.Listener next) {
         return peers -> {
             for (Peer peer : peers) {
@@ -78,7 +72,6 @@ public final class PeerNode implements Closeable {
         };
     }
 
-    /** Спільні архіви фасаду в тому вигляді, в якому їх бачать інші вузли. */
     static SharedArchiveSource sharedSource(ArchiveManagerFacade facade) {
         return new SharedArchiveSource() {
             @Override

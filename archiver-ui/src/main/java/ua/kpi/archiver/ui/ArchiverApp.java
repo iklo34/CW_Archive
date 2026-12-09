@@ -16,10 +16,8 @@ import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Головний клас JavaFX-застосунку: створює фасад і відкриває головне вікно. */
 public class ArchiverApp extends Application {
 
-    /** Назва застосунку, що показується користувачу. */
     public static final String NAME = "АрхіФакс";
 
     private ArchiveManagerFacade facade;
@@ -27,7 +25,6 @@ public class ArchiverApp extends Application {
 
     @Override
     public void init() {
-        // Службові повідомлення Flyway не потрібні користувачу.
         Logger.getLogger("org.flywaydb").setLevel(Level.WARNING);
         facade = ArchiveManagerFacade.openDefault();
     }

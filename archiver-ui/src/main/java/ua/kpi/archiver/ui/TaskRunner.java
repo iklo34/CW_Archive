@@ -17,14 +17,9 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/**
- * Виконує операції фасаду у фоновому потоці, щоб інтерфейс не зависав: показує прогрес
- * у рядку стану, дозволяє скасувати операцію й повідомляє про помилки.
- * Одночасно виконується не більше однієї операції.
- */
+/** Виконує тривалі операції у фоновому потоці, показує прогрес і дає змогу їх скасувати. */
 public final class TaskRunner {
 
-    /** Робота, що отримує слухача прогресу й токен скасування. */
     @FunctionalInterface
     public interface Work<T> {
         T run(ProgressListener listener, CancellationToken token) throws Exception;
@@ -37,7 +32,6 @@ public final class TaskRunner {
     private final Predicate<PasswordRequiredException> passwordPrompt;
     private final ReadOnlyBooleanWrapper busy = new ReadOnlyBooleanWrapper(false);
 
-    /** @param passwordPrompt запитує пароль до архіву; {@code false} — користувач відмовився */
     public TaskRunner(Label statusLabel, ProgressBar progressBar, Button cancelButton, Supplier<Window> owner,
                       Predicate<PasswordRequiredException> passwordPrompt) {
         this.passwordPrompt = passwordPrompt;
@@ -55,13 +49,6 @@ public final class TaskRunner {
         return busy.get();
     }
 
-    /**
-     * Запускає операцію. Якщо архів запаролено, запитує пароль і повторює її.
-     *
-     * @param title     опис для рядка стану, наприклад «Тестування архіву»
-     * @param work      робота у фоновому потоці
-     * @param onSuccess дія в потоці JavaFX після успішного завершення
-     */
     public <T> void run(String title, Work<T> work, Consumer<T> onSuccess) {
         run(title, work, onSuccess, error -> {
             if (error instanceof PasswordRequiredException required) {
@@ -74,7 +61,6 @@ public final class TaskRunner {
         });
     }
 
-    /** Варіант із власною обробкою помилки; скасування теж передається як {@link CancellationException}. */
     public <T> void run(String title, Work<T> work, Consumer<T> onSuccess, Consumer<Throwable> onFailure) {
         if (busy.get()) {
             return;
@@ -120,7 +106,6 @@ public final class TaskRunner {
         Thread.ofVirtual().name("archiver-task").start(task);
     }
 
-    /** Показує повідомлення в рядку стану, якщо зараз не виконується операція. */
     public void status(String message) {
         if (Platform.isFxApplicationThread() && !busy.get()) {
             statusLabel.setText(message);

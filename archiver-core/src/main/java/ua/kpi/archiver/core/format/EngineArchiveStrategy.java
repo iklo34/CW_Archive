@@ -28,7 +28,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Спільна частина стратегій: делегування адаптеру {@link ArchiveEngine}, тимчасові файли, перевірка можливостей. */
+/**
+ * Спільна частина стратегій: операції виконує рушій ArchiveEngine,
+ * а зміни архіву пишуться через тимчасовий файл.
+ */
 public abstract class EngineArchiveStrategy implements ArchiveStrategy {
 
     protected final ArchiveEngine engine;
@@ -114,7 +117,6 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
             TempFileWriter.write(archive.getPath(), temp ->
                     engine.updateMetadata(archive.getPath(), temp, archive.getRoot(), comment, token));
         } finally {
-            // Дерево вже змінене відвідувачем — після помилки воно має знову відповідати файлу.
             refresh(archive);
         }
     }
@@ -145,7 +147,6 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
         }
     }
 
-    /** Перечитує розмір, дату зміни, коментар і дерево записів з файлу архіву. */
     protected void refresh(Archive archive) throws IOException {
         Path path = archive.getPath();
         BasicFileAttributes attrs = Files.readAttributes(path, BasicFileAttributes.class);
@@ -162,7 +163,6 @@ public abstract class EngineArchiveStrategy implements ArchiveStrategy {
         engine.extract(archive.getPath(), entries, destination, listener, token);
     }
 
-    /** @throws UnsupportedOperationException якщо формат не підтримує операцію */
     protected void require(boolean supported, String operation) {
         if (!supported) {
             throw new UnsupportedOperationException(

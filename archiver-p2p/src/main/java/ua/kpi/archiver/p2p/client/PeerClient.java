@@ -22,14 +22,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 
-/**
- * TCP-клієнт вузла: отримує перелік спільних архівів іншого вузла й завантажує їх блоками.
- * Після обриву з'єднання завантаження автоматично продовжується з досягнутого зміщення.
- */
+/** TCP-клієнт: отримує список архівів вузла й завантажує їх з докачуванням. */
 public class PeerClient implements PeerTransport {
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
-    /** Короткий тайм-аут читання, щоб регулярно перевіряти скасування; обрив визначає {@link #STALL_MS}. */
     private static final int POLL_TIMEOUT_MS = 500;
     private static final long STALL_MS = 30_000;
 
@@ -40,10 +36,6 @@ public class PeerClient implements PeerTransport {
         this(5, 1_000);
     }
 
-    /**
-     * @param attempts     скільки разів пробувати з'єднатися й докачати, перш ніж здатися
-     * @param retryDelayMs пауза між спробами
-     */
     public PeerClient(int attempts, long retryDelayMs) {
         if (attempts < 1) {
             throw new IllegalArgumentException("attempts < 1");
@@ -83,7 +75,7 @@ public class PeerClient implements PeerTransport {
                 transfer(peer, archive, partFile, before, listener, token);
                 return;
             } catch (ProtocolException e) {
-                throw e; // Вузол відмовив — повтор не допоможе.
+                throw e; // вузол відмовив, повтор не допоможе
             } catch (IOException e) {
                 last = e;
                 if (attempt < attempts) {
@@ -95,7 +87,6 @@ public class PeerClient implements PeerTransport {
                 + " після " + attempts + " спроб: " + last.getMessage(), last);
     }
 
-    /** Одна спроба: запит GET із поточним зміщенням і дописування даних у кінець файлу. */
     private void transfer(Peer peer, RemoteArchive archive, Path partFile, long offset,
                           ProgressListener listener, CancellationToken token) throws IOException {
         if (offset == archive.size()) {
@@ -148,7 +139,6 @@ public class PeerClient implements PeerTransport {
         }
     }
 
-    /** Читає рядок заголовка, перевіряючи скасування, поки вузол готує відповідь. */
     private static String readHeader(InputStream in, CancellationToken token) throws IOException {
         long start = System.currentTimeMillis();
         while (true) {
@@ -177,7 +167,6 @@ public class PeerClient implements PeerTransport {
         }
     }
 
-    /** Розмір уже завантаженої частини; некоректна частина (більша за файл) видаляється. */
     private static long currentSize(Path partFile, long expected) throws IOException {
         if (!Files.exists(partFile)) {
             return 0;

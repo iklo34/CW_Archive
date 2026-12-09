@@ -4,19 +4,12 @@ import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
-/**
- * Захист від Zip Slip: гарантує, що запис архіву розпаковується лише всередину цільової папки.
- */
+/** Захист від Zip Slip: запис архіву не може вийти за межі папки розпакування. */
 public final class PathSanitizer {
 
     private PathSanitizer() {
     }
 
-    /**
-     * Повертає шлях для запису архіву всередині {@code destination}.
-     *
-     * @throws IOException якщо ім'я запису абсолютне, містить диск або виходить за межі папки
-     */
     public static Path resolve(Path destination, String entryName) throws IOException {
         String name = entryName.replace('\\', '/');
         if (name.startsWith("/") || (name.length() > 1 && name.charAt(1) == ':')) {

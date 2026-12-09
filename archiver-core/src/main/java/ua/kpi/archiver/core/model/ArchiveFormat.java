@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Підтримувані формати архівів. */
 public enum ArchiveFormat {
     ZIP("ZIP", List.of(".zip")),
     TAR_GZ("TAR.GZ", List.of(".tar.gz", ".tgz")),
@@ -23,7 +22,6 @@ public enum ArchiveFormat {
         return displayName;
     }
 
-    /** Усі розширення формату; перше є основним і використовується під час створення. */
     public List<String> extensions() {
         return extensions;
     }
@@ -32,7 +30,6 @@ public enum ArchiveFormat {
         return extensions.getFirst();
     }
 
-    /** Визначає формат за іменем файлу (без урахування регістру). */
     public static Optional<ArchiveFormat> fromFileName(String fileName) {
         String lower = fileName.toLowerCase(Locale.ROOT);
         for (ArchiveFormat format : values()) {

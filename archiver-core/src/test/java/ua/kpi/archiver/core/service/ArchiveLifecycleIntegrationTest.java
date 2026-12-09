@@ -32,7 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Повний життєвий цикл архіву через фасад, а також вимоги до швидкості й збереження даних. */
 class ArchiveLifecycleIntegrationTest {
 
     private static final ProgressListener NO_PROGRESS = ProgressListener.NONE;

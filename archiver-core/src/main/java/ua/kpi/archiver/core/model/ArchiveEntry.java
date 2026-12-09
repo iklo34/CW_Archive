@@ -6,13 +6,8 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Objects;
 
-/**
- * Запис архіву — вузол дерева вмісту (Composite).
- * Шлях {@code relativePath} завжди з роздільником {@code /} і без початкового та кінцевого слеша.
- */
 public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
 
-    /** Розмір невідомий: наприклад, стиснутий розмір окремого запису в .tar.gz. */
     public static final long UNKNOWN_SIZE = -1;
 
     private final String name;
@@ -32,7 +27,6 @@ public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
         this.attributes = attributes;
     }
 
-    /** Приводить шлях до вигляду {@code a/b/c}: замінює {@code \} на {@code /}, прибирає крайні слеші. */
     public static String normalize(String path) {
         String p = path.replace('\\', '/');
         int start = 0;
@@ -46,9 +40,6 @@ public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
         return p.substring(start, end);
     }
 
-    /**
-     * Чи потрапляє шлях у вибірку: збіг шляху або вкладеність у вибрану папку; порожня вибірка — усе.
-     */
     public static boolean isSelected(Collection<String> selection, String entryPath) {
         if (selection.isEmpty()) {
             return true;
@@ -63,14 +54,12 @@ public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
         return false;
     }
 
-    /** Чи є рядок коректними правами Unix у вигляді {@code rwxr-xr-x}. */
     public static boolean isValidPosixAttributes(String attributes) {
         return attributes != null && attributes.matches("[r-][w-][x-][r-][w-][x-][r-][w-][x-]");
     }
 
     public abstract boolean isDirectory();
 
-    /** Приймає відвідувача (Visitor). */
     public abstract void accept(ArchiveVisitor visitor);
 
     public String getName() {
@@ -97,7 +86,6 @@ public abstract sealed class ArchiveEntry permits FileEntry, FolderEntry {
         this.modifiedAt = modifiedAt;
     }
 
-    /** Атрибути у вигляді рядка (наприклад, {@code rw-r--r--}); {@code null}, якщо формат їх не зберігає. */
     public String getAttributes() {
         return attributes;
     }

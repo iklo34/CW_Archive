@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Пошук консольних утиліт у PATH і типових папках встановлення. */
 public final class ExecutableLocator {
 
     private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
@@ -16,10 +15,6 @@ public final class ExecutableLocator {
     private ExecutableLocator() {
     }
 
-    /**
-     * @param name       ім'я без розширення, наприклад {@code rar}
-     * @param extraDirs  додаткові папки, які перевіряються після PATH
-     */
     public static Optional<Path> find(String name, List<Path> extraDirs) {
         String fileName = WINDOWS ? name + ".exe" : name;
         List<Path> dirs = new ArrayList<>();
@@ -41,7 +36,6 @@ public final class ExecutableLocator {
         return Optional.empty();
     }
 
-    /** Типові папки WinRAR. */
     public static List<Path> winRarDirs() {
         if (!WINDOWS) {
             return List.of(Path.of("/usr/bin"), Path.of("/usr/local/bin"));

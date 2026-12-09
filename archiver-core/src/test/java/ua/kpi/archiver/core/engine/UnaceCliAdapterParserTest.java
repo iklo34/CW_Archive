@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Розбір виводу {@code unace v} без запуску утиліти. */
 class UnaceCliAdapterParserTest {
 
     private static final String OUTPUT = """

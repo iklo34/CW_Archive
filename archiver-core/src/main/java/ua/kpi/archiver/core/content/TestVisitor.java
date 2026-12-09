@@ -12,13 +12,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Тестує архів на пошкодження: обходить усі файли, перевіряє кожен через {@link EntryVerifier}
- * і складає звіт з кількістю перевірених і переліком пошкоджених записів.
- */
 public class TestVisitor implements ArchiveVisitor {
 
-    /** Пошкоджений запис і причина. */
     public record DamagedEntry(String path, String reason) {
     }
 
@@ -30,7 +25,6 @@ public class TestVisitor implements ArchiveVisitor {
     private int tested;
     private long processed;
 
-    /** @param totalSize сумарний розмір файлів для індикатора прогресу */
     public TestVisitor(EntryVerifier verifier, long totalSize, ProgressListener listener, CancellationToken token) {
         this.verifier = verifier;
         this.totalSize = totalSize;
@@ -57,7 +51,6 @@ public class TestVisitor implements ArchiveVisitor {
 
     @Override
     public void visitFolder(FolderEntry folder) {
-        // Папки не містять даних — перевіряти нічого.
     }
 
     public int getTestedCount() {
@@ -68,7 +61,6 @@ public class TestVisitor implements ArchiveVisitor {
         return List.copyOf(damaged);
     }
 
-    /** Підсумок тестування для збереження в журнал і показу користувачу. */
     public TestResult toResult(long archiveId) {
         String archiveError = verifier.archiveError();
         TestStatus status = damaged.isEmpty() && archiveError == null ? TestStatus.OK : TestStatus.DAMAGED;

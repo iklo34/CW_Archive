@@ -14,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Collection;
 
-/** Читає зашифровані записи ZIP (ZipCrypto й AES) через Zip4j: Commons Compress не вміє їх розшифровувати. */
 final class ZipDecryptor implements Closeable {
 
     private final Path archive;
@@ -32,12 +31,6 @@ final class ZipDecryptor implements Closeable {
         return !entry.isDirectory() && entry.getGeneralPurposeBit().usesEncryption();
     }
 
-    /**
-     * Перевіряє пароль на всіх зашифрованих записах, поки жоден файл ще не змінено.
-     *
-     * @return {@code null}, якщо серед записів немає зашифрованих
-     * @throws PasswordRequiredException якщо пароль не задано або він неправильний
-     */
     static ZipDecryptor openIfNeeded(Path archive, Collection<ZipArchiveEntry> entries, PasswordVault passwords)
             throws IOException {
         if (entries.stream().noneMatch(ZipDecryptor::isEncrypted)) {
@@ -81,7 +74,6 @@ final class ZipDecryptor implements Closeable {
         }
     }
 
-    /** Забуває пароль після помилки читання: для ZipCrypto хибний пароль інколи видно лише з пошкоджених даних. */
     void forgetPassword() {
         passwords.forget(archive);
     }

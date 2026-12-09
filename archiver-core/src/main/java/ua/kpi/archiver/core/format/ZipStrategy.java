@@ -5,7 +5,6 @@ import ua.kpi.archiver.core.engine.CommonsCompressZipAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.security.PasswordVault;
 
-/** Стратегія формату ZIP. */
 public class ZipStrategy extends EngineArchiveStrategy {
 
     private static final FormatCapabilities CAPABILITIES =

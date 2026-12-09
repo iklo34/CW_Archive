@@ -20,7 +20,6 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Тестування архівів на пошкодження для форматів на Commons Compress. */
 class TestVisitorTest {
 
     @TempDir

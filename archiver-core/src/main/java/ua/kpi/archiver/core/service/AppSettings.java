@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Типізовані налаштування програми (ФВ-17), що зберігаються в таблиці {@code settings}. */
 public class AppSettings {
 
     public static final int DEFAULT_UDP_PORT = 45454;
@@ -67,7 +66,6 @@ public class AppSettings {
         repository.put(TCP_PORT, Integer.toString(checkPort(port)));
     }
 
-    /** Постійний ідентифікатор цього вузла; створюється під час першого звернення. */
     public UUID getPeerId() {
         return repository.get(PEER_ID).map(UUID::fromString).orElseGet(() -> {
             UUID id = UUID.randomUUID();
@@ -95,7 +93,6 @@ public class AppSettings {
         put(DOWNLOAD_FOLDER, folder);
     }
 
-    /** Шляхи до утиліт, задані користувачем; незадані — {@code null}. */
     public ToolPaths getToolPaths() {
         return new ToolPaths(path(RAR).orElse(null), path(UNRAR).orElse(null),
                 path(UNACE).orElse(null), path(ACE).orElse(null));

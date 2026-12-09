@@ -11,7 +11,6 @@ import ua.kpi.archiver.ui.DialogSupport;
 
 import java.nio.file.Path;
 
-/** Діалог запиту пароля до архіву; результат — введений пароль. */
 public class PasswordDialogController extends Dialog<String> {
 
     public PasswordDialogController(Window owner, Path archive, boolean wrongPassword) {

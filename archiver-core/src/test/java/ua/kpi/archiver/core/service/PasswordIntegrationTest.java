@@ -29,7 +29,6 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Запаролені архіви: ZIP створює Zip4j, RAR — реальна утиліта rar (без неї тести RAR пропускаються). */
 class PasswordIntegrationTest {
 
     private static final String PASSWORD = "Пароль 1";
@@ -55,7 +54,6 @@ class PasswordIntegrationTest {
         ZipParameters params = new ZipParameters();
         params.setEncryptFiles(true);
         params.setEncryptionMethod(method);
-        // ZipCrypto кодує пароль по-різному в різних архіваторах, тому тут лише ASCII.
         String password = method == EncryptionMethod.AES ? PASSWORD : "secret";
         try (ZipFile z = new ZipFile(zip.toFile(), password.toCharArray())) {
             z.addFile(file.toFile(), params);
@@ -147,7 +145,6 @@ class PasswordIntegrationTest {
         assertLocked(merged, "дані.bin", kind);
     }
 
-    /** Без пароля rar не має читати запис, а для -hp — і список імен. */
     private void assertLocked(Path rar, String entry, String kind) throws Exception {
         assertEquals(11, rar("t", "-p-", rar.toString(), entry));
         assertEquals(kind.equals("-hp") ? 11 : 0, rar("v", "-p-", rar.toString()));

@@ -45,9 +45,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/**
- * Перевіряє, що головне вікно відкриває архів, вмикає доречні команди, а діалоги будуються для реального архіву. Пропускається без графічного середовища.
- */
 class ViewsSmokeTest {
 
     private static boolean started;
@@ -114,7 +111,6 @@ class ViewsSmokeTest {
             assertFalse(((Button) loader.getNamespace().get("deleteButton")).isDisabled());
             return null;
         });
-        // Даємо таблиці відмалювати рядки перед знімком.
         Thread.sleep(300);
         onFxThread(() -> {
             snapshot(stage.getScene(), "main");
@@ -137,7 +133,6 @@ class ViewsSmokeTest {
         });
     }
 
-    /** З {@code -Dscreenshots=папка} зберігає зображення для інструкції користувача. */
     private static void snapshot(Scene scene, String name) throws Exception {
         String folder = System.getProperty("screenshots");
         if (folder == null) {

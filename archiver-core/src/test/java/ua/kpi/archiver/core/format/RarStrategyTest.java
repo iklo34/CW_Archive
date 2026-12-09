@@ -24,7 +24,6 @@ import java.util.zip.CRC32;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Інтеграційні тести з реальною утилітою rar; пропускаються, якщо її не встановлено. */
 class RarStrategyTest {
 
     @TempDir

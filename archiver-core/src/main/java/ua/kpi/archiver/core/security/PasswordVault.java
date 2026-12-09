@@ -4,10 +4,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Паролі архівів на час роботи програми. Зберігаються лише в пам'яті:
- * ні в базу даних, ні в журнал операцій не потрапляють.
- */
+/** Паролі архівів. Зберігаються лише в пам'яті до закриття програми. */
 public final class PasswordVault {
 
     private final Map<Path, String> passwords = new ConcurrentHashMap<>();
@@ -16,12 +13,10 @@ public final class PasswordVault {
         passwords.put(key(archive), password);
     }
 
-    /** @return пароль або {@code null}, якщо його не введено */
     public String get(Path archive) {
         return passwords.get(key(archive));
     }
 
-    /** Забуває пароль, що не підійшов, щоб наступного разу його запитали знову. */
     public void forget(Path archive) {
         passwords.remove(key(archive));
     }

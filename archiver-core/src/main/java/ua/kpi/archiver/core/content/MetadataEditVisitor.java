@@ -8,11 +8,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * Змінює метадані вибраних записів у дереві: дату зміни та/або атрибути.
- * Вибрана папка змінюється разом з усім вмістом. Після обходу адаптер переписує архів
- * з оновленими метаданими.
- */
 public class MetadataEditVisitor implements ArchiveVisitor {
 
     private final Collection<String> selection;
@@ -20,11 +15,6 @@ public class MetadataEditVisitor implements ArchiveVisitor {
     private final String attributes;
     private int changed;
 
-    /**
-     * @param selection  шляхи записів; порожня колекція — усі записи
-     * @param modifiedAt нова дата або {@code null}, щоб не змінювати
-     * @param attributes нові права {@code rwxr-xr-x} або {@code null}, щоб не змінювати
-     */
     public MetadataEditVisitor(Collection<String> selection, LocalDateTime modifiedAt, String attributes) {
         if (attributes != null && !ArchiveEntry.isValidPosixAttributes(attributes)) {
             throw new IllegalArgumentException("Атрибути мають бути у вигляді rwxr-xr-x: " + attributes);
@@ -46,7 +36,6 @@ public class MetadataEditVisitor implements ArchiveVisitor {
         }
     }
 
-    /** Кількість змінених записів. */
     public int getChangedCount() {
         return changed;
     }

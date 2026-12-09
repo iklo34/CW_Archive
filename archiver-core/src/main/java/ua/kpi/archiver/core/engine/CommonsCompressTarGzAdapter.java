@@ -33,10 +33,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/**
- * Адаптер .tar.gz поверх Apache Commons Compress.
- * Формат не має довільного доступу, тому зміна архіву — це потокове перепакування.
- */
 public class CommonsCompressTarGzAdapter implements ArchiveEngine {
 
     @Override
@@ -88,7 +84,6 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
                     }
                     Files.setLastModifiedTime(target, e.getLastModifiedTime());
                 }
-                // Символьні та жорсткі посилання, пристрої пропускаються з міркувань безпеки.
             }
         }
     }
@@ -119,11 +114,6 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
         }
     }
 
-    /**
-     * У .tar.gz немає довільного доступу й CRC окремих записів, тому архів перевіряється одним проходом:
-     * розпаковується в нікуди з перевіркою заголовків tar і контрольної суми gzip. Результати
-     * зберігаються для кожного запису, а все після місця пошкодження вважається нечитабельним.
-     */
     @Override
     public EntryVerifier openVerifier(Path archive, CancellationToken token) throws IOException {
         Map<String, String> problems = new HashMap<>();
@@ -148,7 +138,6 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
                     readOk.add(current);
                     current = null;
                 }
-                // Дочитування до кінця gzip-потоку перевіряє його CRC-32 і довжину.
                 gzip.transferTo(OutputStream.nullOutputStream());
             } catch (IOException e) {
                 String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -176,7 +165,6 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
         };
     }
 
-    /** .tar.gz не має власних томів, тому файл ділиться на частини {@code .001}, {@code .002}… */
     @Override
     public List<Path> split(Path archive, Path destDir, long partSize,
                             ProgressListener listener, CancellationToken token) throws IOException {
@@ -189,7 +177,6 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
         VolumeSplitter.mergeRaw(anyVolume, output, listener, token);
     }
 
-    /** Перепаковує архів з датами й правами з дерева {@code root}; коментарів .tar.gz не має. */
     @Override
     public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
                                CancellationToken token) throws IOException {
@@ -217,7 +204,6 @@ public class CommonsCompressTarGzAdapter implements ArchiveEngine {
         }
     }
 
-    /** Копіює записи старого архіву, для яких {@code keep} істинний; прогрес рахується за стиснутими байтами. */
     private static void copyEntries(Path archive, TarArchiveOutputStream out, Predicate<String> keep,
                                     ProgressTracker tracker) throws IOException {
         try (TarArchiveInputStream tar = openTar(tracker.counting(Files.newInputStream(archive)))) {

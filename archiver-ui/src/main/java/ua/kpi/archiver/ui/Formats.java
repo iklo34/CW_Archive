@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Форматування розмірів, дат і контрольних сум для відображення в інтерфейсі. */
 public final class Formats {
 
     public static final String UNKNOWN = "—";
@@ -16,7 +15,6 @@ public final class Formats {
     private Formats() {
     }
 
-    /** Розмір у байтах у зручних одиницях; від'ємне значення означає «невідомо». */
     public static String size(long bytes) {
         if (bytes < 0) {
             return UNKNOWN;
@@ -41,7 +39,6 @@ public final class Formats {
         return crc == FileEntry.NO_CRC ? "" : String.format("%08X", crc);
     }
 
-    /** Ступінь стиснення у відсотках або «—», якщо стиснутий розмір невідомий. */
     public static String ratio(long size, long compressed) {
         if (size <= 0 || compressed < 0) {
             return UNKNOWN;

@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Objects;
 
-/** Завантаження FXML-представлень з {@code resources/ua/kpi/archiver/ui/fxml}. */
 public final class Views {
 
     private Views() {
@@ -21,7 +20,6 @@ public final class Views {
         return new FXMLLoader(Objects.requireNonNull(Views.class.getResource("fxml/" + fxml), fxml));
     }
 
-    /** Завантажує представлення з готовим контролером (у FXML не має бути fx:controller). */
     public static <T> T load(String fxml, Object controller) {
         FXMLLoader loader = loader(fxml);
         loader.setController(controller);
@@ -32,7 +30,6 @@ public final class Views {
         }
     }
 
-    /** Створює дочірнє модальне вікно зі стилями власника. */
     public static Stage window(Window owner, String title, Parent root) {
         Stage stage = new Stage();
         stage.initOwner(owner);

@@ -15,7 +15,6 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
-/** Вікно «Налаштування» (ФВ-17): папки, рівень стиснення, порти й шляхи до утиліт. */
 public class SettingsController {
 
     private final ArchiveManagerFacade facade;
@@ -63,7 +62,6 @@ public class SettingsController {
     @FXML
     private void onSave() {
         try {
-            // Спершу перевіряються всі поля, щоб не зберегти налаштування частково.
             Path folder = folder(defaultFolder);
             Path downloads = folder(downloadFolder);
             int tcp = port(tcpPort, "TCP");
@@ -170,7 +168,6 @@ public class SettingsController {
                 return port;
             }
         } catch (NumberFormatException e) {
-            // Повідомлення нижче однакове для нечислових і завеликих значень.
         }
         throw new IllegalArgumentException("Порт " + name + " має бути числом від 1024 до 65535");
     }

@@ -29,9 +29,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Автовиявлення вузлів у локальній мережі (ФВ-13): кожні 5 с надсилає UDP broadcast з
- * ідентифікатором, ім'ям і TCP-портом вузла та слухає оголошення інших. Вузол, від якого
- * не було оголошень понад 30 с, вважається offline. Центрального сервера немає.
+ * Пошук інших вузлів у локальній мережі через UDP broadcast.
+ * Вузол без оголошень понад 30 с вважається неактивним.
  */
 public class DiscoveryService implements Closeable {
 
@@ -40,7 +39,6 @@ public class DiscoveryService implements Closeable {
 
     private static final Logger LOG = Logger.getLogger(DiscoveryService.class.getName());
 
-    /** Отримує повний список відомих вузлів щоразу, коли він змінюється. */
     @FunctionalInterface
     public interface Listener {
         void peersChanged(List<Peer> peers);
@@ -53,18 +51,12 @@ public class DiscoveryService implements Closeable {
     private final Duration timeout;
     private final Listener listener;
     private final Map<UUID, Peer> peers = new ConcurrentHashMap<>();
-    /** Коли востаннє було чути вузол саме з тієї адреси, що записана в {@link #peers}. */
     private final Map<UUID, LocalDateTime> addressSeen = new ConcurrentHashMap<>();
     private DatagramSocket socket;
     private Thread receiver;
     private Thread announcer;
     private volatile boolean running;
 
-    /**
-     * @param self       що оголошувати про себе
-     * @param listenPort UDP-порт для прийому оголошень (0 — будь-який вільний)
-     * @param targets    куди надсилати оголошення (broadcast-адреси мережі)
-     */
     public DiscoveryService(Hello self, int listenPort, Supplier<List<InetSocketAddress>> targets,
                             Duration interval, Duration timeout, Listener listener) {
         this.self = self;
@@ -75,7 +67,6 @@ public class DiscoveryService implements Closeable {
         this.listener = listener;
     }
 
-    /** Служба для локальної мережі: оголошення на broadcast-адреси всіх інтерфейсів. */
     public static DiscoveryService forLan(Hello self, int udpPort, Listener listener) {
         return new DiscoveryService(self, udpPort, () -> broadcastTargets(udpPort),
                 DEFAULT_INTERVAL, DEFAULT_TIMEOUT, listener);
@@ -99,7 +90,6 @@ public class DiscoveryService implements Closeable {
         return socket.getLocalPort();
     }
 
-    /** Відомі вузли: спершу online, далі за ім'ям. */
     public List<Peer> peers() {
         List<Peer> list = new ArrayList<>(peers.values());
         list.sort(Comparator.comparing((Peer p) -> !p.online())
@@ -107,7 +97,6 @@ public class DiscoveryService implements Closeable {
         return list;
     }
 
-    /** Надсилає оголошення негайно (наприклад, після зміни імені чи порту). */
     public void announce() {
         send(Protocol.hello(self));
     }
@@ -143,7 +132,6 @@ public class DiscoveryService implements Closeable {
         }
     }
 
-    /** Обробляє оголошення; власні оголошення ігноруються. */
     void handle(Announcement a, InetAddress from, LocalDateTime now) {
         if (a.peerId().equals(self.peerId())) {
             return;
@@ -156,7 +144,6 @@ public class DiscoveryService implements Closeable {
             }
             updated = new Peer(old.peerId(), old.name(), old.ipAddress(), old.port(), old.lastSeen(), false);
         } else {
-            // Вузол з кількома мережевими адаптерами чути з різних адрес: поточна лишається, поки вона жива.
             String address = from.getHostAddress();
             if (old != null && old.online() && !old.ipAddress().equals(address)
                     && addressSeen.get(a.peerId()).plus(timeout).isAfter(now)) {
@@ -174,7 +161,6 @@ public class DiscoveryService implements Closeable {
         }
     }
 
-    /** Позначає offline вузли, від яких давно не було оголошень. */
     void expire(LocalDateTime now) {
         LocalDateTime threshold = now.minus(timeout);
         boolean changed = false;
@@ -211,7 +197,6 @@ public class DiscoveryService implements Closeable {
         }
     }
 
-    /** Broadcast-адреси активних інтерфейсів і загальна 255.255.255.255. */
     public static List<InetSocketAddress> broadcastTargets(int port) {
         Set<InetAddress> addresses = new LinkedHashSet<>();
         try {
@@ -231,7 +216,6 @@ public class DiscoveryService implements Closeable {
         try {
             addresses.add(InetAddress.getByName("255.255.255.255"));
         } catch (IOException ignored) {
-            // Літеральна адреса завжди розбирається.
         }
         return addresses.stream().map(a -> new InetSocketAddress(a, port)).toList();
     }

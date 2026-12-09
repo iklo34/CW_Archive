@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/** Вікно «Історія операцій»: журнал (ФВ-11) і сеанси передачі архівів. */
 public class HistoryController {
 
     private static final int LIMIT = 500;

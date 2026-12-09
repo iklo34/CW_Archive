@@ -4,7 +4,6 @@ import ua.kpi.archiver.core.engine.ArchiveEngine;
 import ua.kpi.archiver.core.engine.CommonsCompressTarGzAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 
-/** Стратегія формату .tar.gz: зміна архіву через перепакування, коментарів немає. */
 public class TarGzStrategy extends EngineArchiveStrategy {
 
     private static final FormatCapabilities CAPABILITIES =

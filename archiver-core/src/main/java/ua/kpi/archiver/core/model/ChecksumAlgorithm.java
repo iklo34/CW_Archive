@@ -1,6 +1,5 @@
 package ua.kpi.archiver.core.model;
 
-/** Алгоритми контрольних сум. */
 public enum ChecksumAlgorithm {
     CRC32("CRC-32"),
     MD5("MD5"),

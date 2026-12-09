@@ -60,10 +60,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Контролер головного вікна: панель інструментів, дерево папок архіву, таблиця записів і команди. */
 public class MainController {
 
-    /** Папки вгорі, далі за ім'ям без урахування регістру. */
     private static final Comparator<ArchiveEntry> ENTRY_ORDER = Comparator
             .comparing((ArchiveEntry e) -> !e.isDirectory())
             .thenComparing(ArchiveEntry::getName, String.CASE_INSENSITIVE_ORDER);
@@ -119,7 +117,6 @@ public class MainController {
         updateCommands();
     }
 
-    /** Прив'язує контролер до вікна після завантаження FXML: заголовок і перетягування файлів. */
     public void attach(Stage stage) {
         this.stage = stage;
         Scene scene = stage.getScene();
@@ -132,9 +129,6 @@ public class MainController {
         return stage;
     }
 
-    // ---- Доступність команд ----
-
-    /** Вмикає лише ті команди, які має сенс виконати: є архів, формат їх підтримує й немає іншої операції. */
     private void updateCommands() {
         boolean busy = tasks.isBusy();
         FormatCapabilities caps = archive == null ? FormatCapabilities.unavailable()
@@ -159,8 +153,6 @@ public class MainController {
         settingsMenuItem.setDisable(busy);
         metadataMenuItem.setDisable(busy || !exists);
     }
-
-    // ---- Дерево й таблиця ----
 
     private void setUpTree() {
         folderTree.setShowRoot(true);
@@ -228,7 +220,6 @@ public class MainController {
         });
     }
 
-    /** Комірка розміру: числове сортування, відображення в КБ/МБ. */
     private static final class SizeCell extends TableCell<ArchiveEntry, Long> {
         @Override
         protected void updateItem(Long value, boolean empty) {
@@ -241,7 +232,6 @@ public class MainController {
         showArchive(opened, "");
     }
 
-    /** Показує архів і, якщо можливо, відкриває папку з заданим шляхом. */
     private void showArchive(Archive opened, String folderPath) {
         archive = opened;
         tabs.getSelectionModel().selectFirst();
@@ -280,7 +270,6 @@ public class MainController {
         entryTable.getSortOrder().clear();
     }
 
-    /** Виділяє папку в дереві; таблиця оновлюється слухачем виділення. */
     private void selectFolder(FolderEntry folder) {
         TreeItem<FolderEntry> item = findItem(folderTree.getRoot(), folder);
         if (item != null) {
@@ -312,7 +301,6 @@ public class MainController {
         return null;
     }
 
-    /** Шлях відкритої в дереві папки; порожній рядок — корінь архіву. */
     private String currentFolder() {
         TreeItem<FolderEntry> item = folderTree.getSelectionModel().getSelectedItem();
         return item == null ? "" : item.getValue().getRelativePath();
@@ -331,8 +319,6 @@ public class MainController {
                 stats.getFileCount(), stats.getFolderCount(),
                 Formats.size(stats.getTotalSize()), Formats.size(archive.getSize())));
     }
-
-    // ---- Створення й відкриття ----
 
     @FXML
     private void onCreate() {
@@ -377,7 +363,6 @@ public class MainController {
         }
     }
 
-    /** Відкриває архів у фоновому потоці й показує його вміст. */
     public void openArchive(Path path) {
         if (!Files.isRegularFile(path)) {
             Alerts.error(stage, "Не вдалося відкрити архів", "Файл не знайдено: " + path);
@@ -422,8 +407,6 @@ public class MainController {
     private void onExit() {
         Platform.exit();
     }
-
-    // ---- Зміна вмісту ----
 
     @FXML
     private void onAdd() {
@@ -511,8 +494,6 @@ public class MainController {
                 });
     }
 
-    // ---- Перевірки ----
-
     @FXML
     private void onTest() {
         Archive target = archive;
@@ -543,12 +524,9 @@ public class MainController {
                 tasks.run("Обчислення " + algorithm.displayName(),
                         (listener, token) -> facade.computeChecksum(target, algorithm, expected, listener, token),
                         record -> dialog[0].showResult(record), error -> dialog[0].showError(error)));
-        // Не блокує головне вікно, щоб обчислення можна було скасувати в рядку стану.
         dialog[0].initModality(Modality.NONE);
         dialog[0].show();
     }
-
-    // ---- Томи ----
 
     @FXML
     private void onSplit() {
@@ -595,8 +573,6 @@ public class MainController {
                 facade.merge(anyVolume, output.toPath(), listener, token), this::showArchive);
     }
 
-    // ---- Перетягування файлів ----
-
     private void onDragOver(DragEvent e) {
         if (e.getDragboard().hasFiles() && !tasks.isBusy()) {
             e.acceptTransferModes(TransferMode.COPY);
@@ -607,10 +583,6 @@ public class MainController {
         e.consume();
     }
 
-    /**
-     * Один файл архіву відкривається; інші файли додаються у відкриту папку архіву,
-     * а якщо архів не відкрито чи його не можна змінювати — пропонується створити новий.
-     */
     private void onDragDropped(DragEvent e) {
         stage.getScene().getRoot().getStyleClass().remove("drop-target");
         if (!e.getDragboard().hasFiles() || tasks.isBusy()) {
@@ -621,7 +593,6 @@ public class MainController {
         List<Path> files = e.getDragboard().getFiles().stream().map(File::toPath).toList();
         e.setDropCompleted(true);
         e.consume();
-        // Діалоги відкриваємо після завершення обробки події перетягування.
         Platform.runLater(() -> handleDrop(files));
     }
 
@@ -660,8 +631,6 @@ public class MainController {
         ButtonType answer = alert.showAndWait().orElse(cancel);
         return answer == open ? ButtonChoice.OPEN : answer == add ? ButtonChoice.ADD : ButtonChoice.CANCEL;
     }
-
-    // ---- Мережа, історія, налаштування ----
 
     @FXML
     private void onShare() {
@@ -702,12 +671,10 @@ public class MainController {
         }))).showAndWait();
     }
 
-    /** Запускає P2P-вузол після показу вікна. */
     public void startNetwork() {
         networkController.restart();
     }
 
-    /** Зупиняє P2P-вузол під час закриття програми. */
     public void shutdown() {
         networkController.close();
     }

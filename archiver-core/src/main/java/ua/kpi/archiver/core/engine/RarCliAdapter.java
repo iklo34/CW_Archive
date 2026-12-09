@@ -27,19 +27,14 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Адаптер RAR поверх консольних утиліт {@code rar} (читання і запис) та {@code unrar} (лише читання).
- * Вивід утиліт локалізований, тому розбирається не за назвами полів, а за структурою
- * докладного списку {@code rar v}.
- */
+/** Адаптер консольних утиліт rar і unrar. */
 public class RarCliAdapter implements ArchiveEngine {
 
-    /** Рядок списку: атрибути, розмір, стиснутий розмір, ступінь, дата, час, решта (CRC та ім'я). */
+    // вивід rar залежить від мови системи, тому рядок розбирається за структурою, а не за словами
     private static final Pattern LINE = Pattern.compile(
             "^\\s*\\*?\\s*(\\S+)\\s+(\\d+)\\s+(\\d+)\\s+\\S+\\s+(\\d{4}-\\d{2}-\\d{2})\\s+(\\d{2}:\\d{2})\\s+(.*)$");
     private static final Pattern CRC_AND_NAME = Pattern.compile("^([0-9A-Fa-f]{8})\\s+(.+)$");
     private static final Pattern PERCENT = Pattern.compile("(\\d{1,3})%");
-    /** Рядок зашифрованого запису в докладному списку. */
     private static final Pattern ENCRYPTED = Pattern.compile("(?m)^\\s*\\*\\s");
     private static final int CHECKSUM_ERROR = 3;
     private static final int WRONG_PASSWORD = 11;
@@ -49,10 +44,6 @@ public class RarCliAdapter implements ArchiveEngine {
     private final ProcessRunner runner;
     private final PasswordVault passwords;
 
-    /**
-     * @param rar   шлях до {@code rar} або {@code null}, якщо утиліта недоступна
-     * @param unrar шлях до {@code unrar} або {@code null}
-     */
     public RarCliAdapter(Path rar, Path unrar, ProcessRunner runner, PasswordVault passwords) {
         this.rar = rar;
         this.unrar = unrar;
@@ -60,7 +51,6 @@ public class RarCliAdapter implements ArchiveEngine {
         this.passwords = passwords;
     }
 
-    /** Шукає утиліти в PATH і папці WinRAR. */
     public static RarCliAdapter detect(PasswordVault passwords) {
         ToolPaths tools = ToolPaths.detect();
         return new RarCliAdapter(tools.rar(), tools.unrar(), new ProcessRunner(), passwords);
@@ -102,7 +92,6 @@ public class RarCliAdapter implements ArchiveEngine {
     @Override
     public void extract(Path archive, Collection<String> entries, Path destination,
                         ProgressListener listener, CancellationToken token) throws IOException {
-        // rar сам відкидає небезпечні шляхи, але імена додатково перевіряються до розпакування.
         EntrySupport.checkSafeToExtract(list(archive), entries, destination);
         Files.createDirectories(destination);
         List<String> args = new ArrayList<>(EntrySupport.cliPatterns(entries));
@@ -141,7 +130,6 @@ public class RarCliAdapter implements ArchiveEngine {
         }
     }
 
-    /** Розбирає вивід {@code rar v}: записи розташовані між першими двома рядками з дефісів. */
     static FolderEntry parseVerboseListing(String output) {
         FolderEntry root = FolderEntry.root();
         int separators = 0;
@@ -179,15 +167,10 @@ public class RarCliAdapter implements ArchiveEngine {
         return root;
     }
 
-    /** Рівень 0–9 переводиться у шкалу rar -m0…-m5. */
     static int rarLevel(int level) {
         return Math.round(level * 5 / 9.0f);
     }
 
-    /**
-     * Штатні томи RAR ({@code ім'я.partN.rar}). RAR не вміє переділити готовий архів, тому вміст
-     * розпаковується в тимчасову папку і пакується заново з ключем {@code -v}; коментар зберігається.
-     */
     @Override
     public List<Path> split(Path archive, Path destDir, long partSize,
                             ProgressListener listener, CancellationToken token) throws IOException {
@@ -206,7 +189,6 @@ public class RarCliAdapter implements ArchiveEngine {
         return parts.isEmpty() ? List.of(destDir.resolve(base + ".rar")) : parts;
     }
 
-    /** Об'єднує томи: rar сам читає всі томи, починаючи з першого, а результат пакується в один файл. */
     @Override
     public void merge(Path anyVolume, Path output, ProgressListener listener, CancellationToken token)
             throws IOException {
@@ -253,7 +235,6 @@ public class RarCliAdapter implements ArchiveEngine {
         }
     }
 
-    /** Коментар читається командою {@code cw} у файл: це не залежить від мови виводу утиліти. */
     @Override
     public String readComment(Path archive) throws IOException {
         return readComment(archive, archive);
@@ -275,7 +256,6 @@ public class RarCliAdapter implements ArchiveEngine {
         }
     }
 
-    /** RAR дозволяє змінити лише коментар; порожній коментар видаляє наявний. */
     @Override
     public void updateMetadata(Path archive, Path output, FolderEntry root, String comment,
                                CancellationToken token) throws IOException {
@@ -301,12 +281,6 @@ public class RarCliAdapter implements ArchiveEngine {
         return run(reader(), List.of("v"), archive, passwordKey, List.of(), ProgressListener.NONE, CancellationToken.NONE);
     }
 
-    /**
-     * Ключ команди {@code a}, який зберігає шифрування архіву: {@code -hp}, якщо зашифровано й імена файлів,
-     * або {@code -p}. Пароль спершу перевіряється, бо {@code a} прийняла б будь-який.
-     *
-     * @return {@code null}, якщо архів не зашифровано
-     */
     private String encryptionSwitch(Path archive, Path passwordKey, CancellationToken token) throws IOException {
         if (!ENCRYPTED.matcher(listing(archive, passwordKey)).find()) {
             return null;
@@ -327,10 +301,6 @@ public class RarCliAdapter implements ArchiveEngine {
         return result.output();
     }
 
-    /**
-     * @param passwordKey архів, чий пароль передати утиліті (копія архіву має інший шлях), або {@code null} — без пароля
-     * @throws PasswordRequiredException якщо пароль {@code passwordKey} не задано або він неправильний
-     */
     private ProcessRunner.Result execute(Path tool, List<String> switches, Path archive, Path passwordKey,
                                          List<String> args, ProgressListener listener, CancellationToken token)
             throws IOException {
@@ -340,12 +310,10 @@ public class RarCliAdapter implements ArchiveEngine {
         command.addAll(List.of("-scfr", "-idcd", "-y"));
         String password = passwordKey == null ? null : passwords.get(passwordKey);
         if (password != null && (password.isEmpty() || password.equals("-") || password.contains("\""))) {
-            // Порожній пароль і «-» rar трактує як інші ключі, а лапки псують командний рядок Windows.
             passwords.forget(passwordKey);
             throw new IOException("Такий пароль неможливо передати утиліті rar");
         }
         if (!switches.getFirst().equals("a")) {
-            // -p- означає «не запитувати пароль»; у команді a воно задало б пароль «-».
             command.add(password == null ? "-p-" : "-p" + password);
         }
         command.addAll(switches.subList(1, switches.size()));
@@ -361,7 +329,6 @@ public class RarCliAdapter implements ArchiveEngine {
         ProcessRunner.Result result = runner.run(command, StandardCharsets.UTF_8, token, progress);
         int exitCode = result.exitCode();
         if (password != null && (exitCode == WRONG_PASSWORD || exitCode == CHECKSUM_ERROR)) {
-            // Старий RAR 4 про неправильний пароль повідомляє помилкою контрольної суми.
             passwords.forget(passwordKey);
         }
         if (passwordKey != null && exitCode == WRONG_PASSWORD) {

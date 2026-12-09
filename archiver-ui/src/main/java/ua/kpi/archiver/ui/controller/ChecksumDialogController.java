@@ -22,13 +22,8 @@ import ua.kpi.archiver.core.model.ChecksumRecord;
 import ua.kpi.archiver.ui.DialogSupport;
 import ua.kpi.archiver.ui.Views;
 
-/**
- * Діалог контрольної суми архіву (ФВ-07): алгоритм, необов'язковий еталон, а після обчислення —
- * значення з кнопкою копіювання та результат порівняння.
- */
 public final class ChecksumDialogController extends Dialog<Void> {
 
-    /** Запускає обчислення у фоні й повертає результат або помилку в потоці JavaFX. */
     @FunctionalInterface
     public interface Calculator {
         void compute(ChecksumAlgorithm algorithm, String expected);
@@ -51,7 +46,6 @@ public final class ChecksumDialogController extends Dialog<Void> {
         manifest.setText(facade.entryChecksumManifest(archive));
         calculateButton = (Button) getDialogPane().lookupButton(ok);
         ((Button) getDialogPane().lookupButton(DialogSupport.CANCEL)).setText("Закрити");
-        // Діалог лишається відкритим і показує результат.
         calculateButton.addEventFilter(ActionEvent.ACTION, e -> {
             e.consume();
             calculateButton.setDisable(true);

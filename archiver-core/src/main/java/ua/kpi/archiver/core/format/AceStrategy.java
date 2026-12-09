@@ -3,10 +3,6 @@ package ua.kpi.archiver.core.format;
 import ua.kpi.archiver.core.engine.UnaceCliAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 
-/**
- * Стратегія формату ACE. Без консольного ACE 2.x формат доступний лише для читання,
- * а без {@code unace} — недоступний зовсім. Зміна, метадані й розбиття не підтримуються.
- */
 public class AceStrategy extends EngineArchiveStrategy {
 
     private final UnaceCliAdapter adapter;

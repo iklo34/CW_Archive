@@ -10,15 +10,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Реєстр фабрик стратегій: обирає фабрику за форматом або розширенням файлу.
- * Новий формат додається новою стратегією, фабрикою і викликом {@link #register} — без змін фасаду й UI.
- */
+/** Зберігає фабрики форматів і обирає потрібну за форматом або розширенням файлу. */
 public class ArchiveStrategyProvider {
 
     private final Map<ArchiveFormat, ArchiveStrategyFactory> factories = new EnumMap<>(ArchiveFormat.class);
 
-    /** Реєстр з фабриками всіх підтримуваних форматів. */
     public static ArchiveStrategyProvider withDefaults(ToolPaths tools, PasswordVault passwords) {
         ArchiveStrategyProvider provider = new ArchiveStrategyProvider();
         provider.register(new ZipStrategyFactory(passwords));
@@ -28,7 +24,6 @@ public class ArchiveStrategyProvider {
         return provider;
     }
 
-    /** Реєструє фабрику; фабрика того самого формату замінюється. */
     public void register(ArchiveStrategyFactory factory) {
         factories.put(factory.format(), factory);
     }
@@ -41,7 +36,6 @@ public class ArchiveStrategyProvider {
         return factory.createStrategy();
     }
 
-    /** @throws IllegalArgumentException якщо розширення файлу не відповідає жодному формату */
     public ArchiveStrategy forFile(Path file) {
         String name = file.getFileName().toString();
         return forFormat(ArchiveFormat.fromFileName(name)

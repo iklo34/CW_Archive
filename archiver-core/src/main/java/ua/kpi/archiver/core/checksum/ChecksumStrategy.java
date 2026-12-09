@@ -8,17 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
-/**
- * Алгоритм обчислення контрольної суми (Strategy).
- * Дані читаються потоково, тому розмір файлу не обмежений обсягом пам'яті.
- */
+/** Алгоритм обчислення контрольної суми (патерн Strategy). */
 public interface ChecksumStrategy {
 
     int BUFFER_SIZE = 64 * 1024;
 
     ChecksumAlgorithm algorithm();
 
-    /** Обчислює контрольну суму потоку і повертає її в нижньому регістрі hex. Потік не закривається. */
     String compute(InputStream in) throws IOException;
 
     default String compute(Path file) throws IOException {
@@ -27,7 +23,6 @@ public interface ChecksumStrategy {
         }
     }
 
-    /** Порівнює значення з еталоном без урахування регістру та пробілів по краях. */
     default boolean matches(String expected, String actual) {
         return expected != null && actual != null
                 && expected.strip().toLowerCase(Locale.ROOT).equals(actual.strip().toLowerCase(Locale.ROOT));

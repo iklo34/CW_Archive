@@ -6,7 +6,6 @@ import ua.kpi.archiver.core.engine.ToolPaths;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.security.PasswordVault;
 
-/** Створює стратегію RAR з утилітами, шляхи до яких задано в налаштуваннях або знайдено автоматично. */
 public class RarStrategyFactory extends ArchiveStrategyFactory {
 
     private final ToolPaths tools;

@@ -7,11 +7,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Результат команди тестування консольної утиліти ({@code rar t}, {@code unace t}), розібраний по записах.
- * Вивід локалізований, тому використовуються лише незалежні від мови ознаки: рядок з іменем, що закінчується
- * на {@code OK}, означає цілий запис, а рядок «ім'я - повідомлення» — пошкоджений.
- */
 class CliTestVerifier implements EntryVerifier {
 
     private final int exitCode;

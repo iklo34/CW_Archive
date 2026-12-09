@@ -20,10 +20,8 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Діалог розбиття архіву на частини заданого розміру (ФВ-09). */
 public final class SplitDialogController extends Dialog<SplitDialogController.Request> {
 
-    /** Розмір частини в байтах і папка для частин. */
     public record Request(long partSize, Path destination) {
     }
 
@@ -45,7 +43,6 @@ public final class SplitDialogController extends Dialog<SplitDialogController.Re
         setResultConverter(button -> button == ok ? new Request(bytes(), DialogSupport.path(destination)) : null);
     }
 
-    /** Окрема папка поруч з архівом: останній том ZIP має те саме ім'я, що й архів. */
     static Path partsFolder(Path archive) {
         return archive.toAbsolutePath().resolveSibling(archive.getFileName() + " - частини");
     }

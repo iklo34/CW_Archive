@@ -32,7 +32,6 @@ import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Вкладка «Мережа»: знайдені вузли, їхні архіви й власні спільні архіви (ФВ-13 – ФВ-16). */
 public class NetworkController {
 
     private final ArchiveManagerFacade facade;
@@ -96,9 +95,6 @@ public class NetworkController {
                 .or(sharedList.getSelectionModel().selectedItemProperty().isNull()));
     }
 
-    // ---- Життєвий цикл вузла ----
-
-    /** Запускає вузол або перезапускає його з новими налаштуваннями. */
     void restart() {
         nodeLabel.setText("Запуск вузла…");
         peerList.getItems().clear();
@@ -138,8 +134,6 @@ public class NetworkController {
         }
     }
 
-    // ---- Вузли й архіви ----
-
     private void showPeers(List<Peer> peers) {
         Peer selected = peerList.getSelectionModel().getSelectedItem();
         peerList.getItems().setAll(peers);
@@ -176,7 +170,6 @@ public class NetworkController {
         });
     }
 
-    /** Показує відповідь, якщо користувач досі дивиться на той самий вузол. */
     private void showRemote(Peer peer, List<RemoteArchive> archives, String text) {
         Peer selected = peerList.getSelectionModel().getSelectedItem();
         if (selected != null && selected.peerId().equals(peer.peerId())) {
@@ -203,7 +196,6 @@ public class NetworkController {
             tasks.run("Завантаження " + remote.name(), (listener, token) ->
                     facade.download(peer, remote, dir.toPath(), listener, token), onDownloaded, error -> {
                 if (error instanceof PasswordRequiredException required) {
-                    // Файл уже завантажено: повторюється лише відкриття.
                     tasks.run("Відкриття " + required.archive().getFileName(),
                             (listener, token) -> facade.open(required.archive()), onDownloaded);
                 } else if (!(error instanceof CancellationException)) {
@@ -212,8 +204,6 @@ public class NetworkController {
             });
         }
     }
-
-    // ---- Власні спільні архіви ----
 
     void refreshShared() {
         sharedList.getItems().setAll(facade.sharedArchives());

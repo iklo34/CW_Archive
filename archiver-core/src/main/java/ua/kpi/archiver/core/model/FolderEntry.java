@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/** Папка в архіві; містить дочірні записи (Composite). */
+/** Папка в дереві записів архіву (патерн Composite). */
 public final class FolderEntry extends ArchiveEntry {
 
     private final List<ArchiveEntry> children = new ArrayList<>();
@@ -17,7 +17,6 @@ public final class FolderEntry extends ArchiveEntry {
         super(relativePath, 0, 0, modifiedAt, attributes);
     }
 
-    /** Корінь дерева архіву з порожнім шляхом. */
     public static FolderEntry root() {
         return new FolderEntry("", null, null);
     }
@@ -51,10 +50,6 @@ public final class FolderEntry extends ArchiveEntry {
         return children.stream().filter(c -> c.getName().equals(name)).findFirst();
     }
 
-    /**
-     * Вставляє запис у піддерево за його {@code relativePath}, створюючи проміжні папки.
-     * Якщо папка з таким шляхом уже створена неявно, вона отримує дату й атрибути вставленої папки.
-     */
     public void insert(ArchiveEntry entry) {
         String path = entry.getRelativePath();
         String prefix = getRelativePath().isEmpty() ? "" : getRelativePath() + "/";
@@ -78,7 +73,6 @@ public final class FolderEntry extends ArchiveEntry {
         children.add(entry);
     }
 
-    /** Шукає запис за шляхом відносно кореня архіву. */
     public Optional<ArchiveEntry> find(String relativePath) {
         String path = normalize(relativePath);
         if (path.equals(getRelativePath())) {

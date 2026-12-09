@@ -6,10 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-/**
- * Запис через тимчасовий файл: результат з'являється на місці {@code target} лише після успішної операції,
- * а оригінал не пошкоджується у разі помилки чи скасування.
- */
+/** Запис через тимчасовий файл: оригінал замінюється лише після успішної операції. */
 final class TempFileWriter {
 
     @FunctionalInterface
@@ -23,7 +20,6 @@ final class TempFileWriter {
     static void write(Path target, Writer writer) throws IOException {
         Path dir = target.toAbsolutePath().getParent();
         Files.createDirectories(dir);
-        // Ім'я закінчується іменем цілі, щоб утиліти бачили правильне розширення.
         Path temp = Files.createTempFile(dir, ".archiver-", "-" + target.getFileName());
         Files.delete(temp);
         try {

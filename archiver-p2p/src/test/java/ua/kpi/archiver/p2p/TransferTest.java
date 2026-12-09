@@ -47,7 +47,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Передача архівів між двома вузлами через справжні TCP-з'єднання на loopback. */
 class TransferTest {
 
     @TempDir
@@ -112,7 +111,6 @@ class TransferTest {
         assertEquals(OperationStatus.SUCCESS, session.status());
         assertEquals(archive.size(), session.bytesTransferred());
 
-        // Повторне завантаження не перезаписує наявний файл.
         Archive second = receiver.download(ownerPeer, archive, downloads, ProgressListener.NONE, CancellationToken.NONE);
         assertEquals("data (1).zip", second.getPath().getFileName().toString());
 
@@ -199,7 +197,6 @@ class TransferTest {
         return downloads.resolve(".archiver-" + archive.sha256().substring(0, 16) + "-" + archive.name() + ".part");
     }
 
-    /** Перше з'єднання обривається посередині, друге віддає решту з запитаного зміщення. */
     private static void serveFlaky(ServerSocket server, byte[] bytes, AtomicInteger connections) {
         while (!server.isClosed()) {
             try (Socket socket = server.accept()) {

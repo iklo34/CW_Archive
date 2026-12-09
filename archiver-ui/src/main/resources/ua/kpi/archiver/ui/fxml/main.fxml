@@ -76,9 +76,9 @@
                     <TableView fx:id="entryTable">
                         <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS"/></columnResizePolicy>
                         <columns>
-                            <TableColumn fx:id="nameColumn" text="Ім'я" prefWidth="220"/>
+                            <TableColumn fx:id="nameColumn" text="Ім'я" prefWidth="190"/>
                             <TableColumn fx:id="sizeColumn" text="Розмір" prefWidth="90" styleClass="number"/>
-                            <TableColumn fx:id="packedColumn" text="Стиснутий розмір" prefWidth="120" styleClass="number"/>
+                            <TableColumn fx:id="packedColumn" text="Стиснутий розмір" prefWidth="150" styleClass="number"/>
                             <TableColumn fx:id="modifiedColumn" text="Змінено" prefWidth="140"/>
                             <TableColumn fx:id="crcColumn" text="CRC-32" prefWidth="90"/>
                         </columns>

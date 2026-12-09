@@ -11,17 +11,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
- * Простий текстовий протокол P2P-архіватора. Рядки в UTF-8 закінчуються {@code \n}, поля
- * розділяються табуляцією.
- *
+ * Протокол обміну між вузлами.
  * <pre>
- * UDP (оголошення кожні 5 с):  ARCHIVER/1 HELLO &lt;peerId&gt; &lt;tcpPort&gt; &lt;name&gt;
- *                              ARCHIVER/1 BYE &lt;peerId&gt;
- * TCP запит:                   LIST
- * TCP відповідь:               ARCHIVES &lt;n&gt;, далі n рядків &lt;id&gt; &lt;name&gt; &lt;size&gt; &lt;sha256&gt;
- * TCP запит:                   GET &lt;id&gt; &lt;offset&gt;
- * TCP відповідь:               DATA &lt;length&gt;, далі length байтів файлу, починаючи з offset
- * TCP помилка:                 ERROR &lt;повідомлення&gt;
+ * UDP:  ARCHIVER/1 HELLO &lt;id&gt; &lt;порт&gt; &lt;ім'я&gt;   |   ARCHIVER/1 BYE &lt;id&gt;
+ * TCP:  LIST            -&gt; ARCHIVES &lt;n&gt; і n рядків &lt;id&gt; &lt;ім'я&gt; &lt;розмір&gt; &lt;sha256&gt;
+ *       GET &lt;id&gt; &lt;зсув&gt; -&gt; DATA &lt;довжина&gt; і байти файлу від зсуву
+ *       помилка         -&gt; ERROR &lt;повідомлення&gt;
  * </pre>
  */
 public final class Protocol {
@@ -35,9 +30,7 @@ public final class Protocol {
     public static final String DATA = "DATA";
     public static final String ERROR = "ERROR";
 
-    /** Межа довжини рядка: захист від нескінченного рядка від зловмисного вузла. */
     public static final int MAX_LINE = 4096;
-    /** Розмір блоку передачі файлу. */
     public static final int BLOCK_SIZE = 64 * 1024;
 
     private static final String SEPARATOR = "\t";
@@ -45,9 +38,6 @@ public final class Protocol {
     private Protocol() {
     }
 
-    // ---- Оголошення вузла ----
-
-    /** Вміст UDP-оголошення про вузол. */
     public record Hello(UUID peerId, int tcpPort, String name) {
     }
 
@@ -60,11 +50,9 @@ public final class Protocol {
         return join(MAGIC + " " + BYE, peerId.toString()).getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Повідомлення, отримане по UDP: HELLO або BYE (тоді {@code bye == true}, а порт та ім'я порожні). */
     public record Announcement(UUID peerId, boolean bye, int tcpPort, String name) {
     }
 
-    /** Розбирає UDP-пакет; чужі й пошкоджені пакети повертають {@code null}. */
     public static Announcement parseAnnouncement(byte[] data, int length) {
         String text = new String(data, 0, length, StandardCharsets.UTF_8).strip();
         String[] f = text.split(SEPARATOR, -1);
@@ -84,8 +72,6 @@ public final class Protocol {
         }
         return null;
     }
-
-    // ---- TCP ----
 
     public static String archiveLine(RemoteArchive a) {
         return join(Long.toString(a.id()), clean(a.name()), Long.toString(a.size()), a.sha256());
@@ -119,11 +105,6 @@ public final class Protocol {
         out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
     }
 
-    /**
-     * Читає рядок до {@code \n} побайтово, щоб не захопити дані файлу, які йдуть одразу після заголовка.
-     *
-     * @throws ProtocolException якщо рядок довший за {@link #MAX_LINE} або потік обірвався
-     */
     public static String readLine(InputStream in) throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         int b;
@@ -140,7 +121,6 @@ public final class Protocol {
         return line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
     }
 
-    /** Прибирає з тексту символи, що зламали б розбір рядка. */
     private static String clean(String text) {
         return text == null ? "" : text.replaceAll("[\\t\\r\\n]", " ");
     }
