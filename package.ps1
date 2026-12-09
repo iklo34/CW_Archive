@@ -4,7 +4,7 @@
 param([ValidateSet('app-image', 'msi', 'exe')][string]$Type = 'app-image')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$version = '1.0.0'
+$version = '1.1.0'
 
 $jpackage = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\jpackage.exe' } else { $null }
 if (-not $jpackage -or -not (Test-Path $jpackage)) {
