@@ -1,7 +1,7 @@
 # Структура бази даних (до п. 2.1)
 
-Кожен вузол автономний і має власну базу SQLite: `%APPDATA%\Archiver\archiver.db` у Windows або
-`~/.archiver/archiver.db` в інших ОС. Схему створює міграція Flyway
+Кожен вузол автономний і має власну базу SQLite: `%APPDATA%\ArchiFax\archifax.db` у Windows або
+`~/.archifax/archifax.db` в інших ОС. Схему створює міграція Flyway
 [`V1__init.sql`](../archiver-core/src/main/resources/db/migration/V1__init.sql).
 
 У базі зберігаються лише метадані. Записи архіву (`ArchiveEntry`) щоразу читаються з файлу.

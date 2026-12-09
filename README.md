@@ -1,4 +1,4 @@
-# Архіватор
+# АрхіФакс
 
 Курсовий проєкт з дисципліни «Технології розроблення програмного забезпечення»
 (КПІ ім. Ігоря Сікорського, кафедра ІСТ). Тема №14 «Архіватор».
@@ -17,9 +17,9 @@
 ## Завантажити й запустити (без збирання)
 
 1. Відкрийте сторінку [**Releases**](https://github.com/iklo34/CW_Archive/releases/latest)
-   і завантажте `Archiver-<версія>-windows-x64.zip` (розділ **Assets**).
+   і завантажте `ArchiFax-<версія>-windows-x64.zip` (розділ **Assets**).
 2. Розпакуйте архів у будь-яку папку.
-3. Запустіть `Archiver\Archiver.exe`.
+3. Запустіть `ArchiFax\ArchiFax.exe`.
 
 Встановлювати Java, Maven чи щось інше не потрібно: середовище виконання вже є в папці.
 Потрібна Windows 10 або 11 (64-розрядна). Архіви `.zip` і `.tar.gz` працюють одразу; для `.rar`
@@ -53,7 +53,7 @@ mvn -pl archiver-ui javafx:run
 powershell -ExecutionPolicy Bypass -File package.ps1
 ```
 
-Результат: `target/dist/Archiver/Archiver.exe` і архів `target/dist/Archiver-<версія>-windows-x64.zip`.
+Результат: `target/dist/ArchiFax/ArchiFax.exe` і архів `target/dist/ArchiFax-<версія>-windows-x64.zip`.
 Інсталятор створюють параметри `-Type msi` або `-Type exe` (потрібен WiX Toolset).
 
 Реліз публікує GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)):

@@ -104,7 +104,7 @@ class ViewsSmokeTest {
         }
         onFxThread(() -> {
             assertEquals(1, table.getItems().size());
-            assertEquals("Архіватор — Курсова.zip", stage.getTitle());
+            assertEquals("АрхіФакс — Курсова.zip", stage.getTitle());
             tree.getRoot().getChildren().getFirst().setExpanded(true);
             tree.getSelectionModel().select(1);
             assertEquals(3, table.getItems().size());

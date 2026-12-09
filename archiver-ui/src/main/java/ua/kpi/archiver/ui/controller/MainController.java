@@ -48,6 +48,7 @@ import ua.kpi.archiver.core.security.PasswordRequiredException;
 import ua.kpi.archiver.core.split.VolumeSplitter;
 import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
 import ua.kpi.archiver.ui.Alerts;
+import ua.kpi.archiver.ui.ArchiverApp;
 import ua.kpi.archiver.ui.Formats;
 import ua.kpi.archiver.ui.TaskRunner;
 import ua.kpi.archiver.ui.Views;
@@ -253,7 +254,7 @@ public class MainController {
                 .map(e -> findItem(root, (FolderEntry) e))
                 .orElse(root);
         selectItem(target);
-        stage.setTitle("Архіватор — " + opened.getName());
+        stage.setTitle(ArchiverApp.NAME + " — " + opened.getName());
         updateCommands();
         showSummary();
     }

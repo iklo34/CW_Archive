@@ -19,6 +19,9 @@ import java.util.logging.Logger;
 /** Головний клас JavaFX-застосунку: створює фасад і відкриває головне вікно. */
 public class ArchiverApp extends Application {
 
+    /** Назва застосунку, що показується користувачу. */
+    public static final String NAME = "АрхіФакс";
+
     private ArchiveManagerFacade facade;
     private MainController controller;
 
@@ -41,7 +44,7 @@ public class ArchiverApp extends Application {
         scene.getStylesheets().add(Objects.requireNonNull(
                 ArchiverApp.class.getResource("css/app.css")).toExternalForm());
         stage.setScene(scene);
-        stage.setTitle("Архіватор");
+        stage.setTitle(NAME);
         stage.setMinWidth(800);
         stage.setMinHeight(500);
         controller.attach(stage);

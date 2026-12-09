@@ -1,4 +1,4 @@
-# Збирає Archiver.exe на Windows і публікує архів у GitHub Releases під час push тегу v*.
+# Збирає ArchiFax.exe на Windows і публікує архів у GitHub Releases під час push тегу v*.
 # Запуск вручну (workflow_dispatch) лише збирає архів і зберігає його як артефакт.
 name: Release
 
@@ -22,13 +22,13 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build Archiver.exe
+      - name: Build ArchiFax.exe
         shell: pwsh
         run: ./package.ps1
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Archiver-windows-x64
+          name: ArchiFax-windows-x64
           path: target/dist/*.zip
 
       - name: Publish release
@@ -38,5 +38,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create $env:GITHUB_REF_NAME (Get-ChildItem target/dist/*.zip).FullName
-          --title "Архіватор $env:GITHUB_REF_NAME"
+          --title "АрхіФакс $env:GITHUB_REF_NAME"
           --notes-file docs/release-notes.md

@@ -55,14 +55,14 @@ public class Database {
         return db;
     }
 
-    /** Стандартне розташування: {@code %APPDATA%\Archiver\archiver.db} або {@code ~/.archiver/archiver.db}. */
+    /** Стандартне розташування: {@code %APPDATA%\ArchiFax\archifax.db} або {@code ~/.archifax/archifax.db}. */
     public static Path defaultLocation() {
         String appData = System.getenv("APPDATA");
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
         if (windows && appData != null) {
-            return Paths.get(appData, "Archiver", "archiver.db");
+            return Paths.get(appData, "ArchiFax", "archifax.db");
         }
-        return Paths.get(System.getProperty("user.home"), ".archiver", "archiver.db");
+        return Paths.get(System.getProperty("user.home"), ".archifax", "archifax.db");
     }
 
     public void migrate() {
