@@ -1,34 +1,247 @@
+/* Світла тема застосунку поверх стандартної Modena: спокійні сірі поверхні та один синій акцент. */
 .root {
     -fx-font-family: "Segoe UI", "Noto Sans", sans-serif;
     -fx-font-size: 13px;
+    -fx-base: #f3f5f8;
+    -fx-background: #f5f7fa;
+    -fx-control-inner-background: #ffffff;
+    -fx-control-inner-background-alt: #f8fafc;
+    -fx-accent: #2563eb;
+    -fx-default-button: #2563eb;
+    -fx-focus-color: #2563eb;
+    -fx-faint-focus-color: #2563eb22;
+    -fx-selection-bar-non-focused: #dbe7fd;
+    -app-border: #d9dee6;
+    -app-muted: #5b6776;
 }
 
-.status-bar {
-    -fx-background-color: -fx-box-border, derive(-fx-background, 4%);
-    -fx-background-insets: 0, 1 0 0 0;
+/* ---- меню й панель інструментів ---- */
+.menu-bar {
+    -fx-background-color: #ffffff;
+    -fx-padding: 2 4;
 }
 
+.tool-bar,
+.tool-bar:horizontal {
+    -fx-background-color: -app-border, #ffffff;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 5 6;
+    -fx-spacing: 0;
+}
+
+.tool-bar .button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 4 7;
+    -fx-content-display: TOP;
+    -fx-graphic-text-gap: 3;
+    -fx-text-fill: #1f2933;
+    -fx-font-size: 12px;
+}
+
+.tool-bar .button:hover {
+    -fx-background-color: #e8f0fe;
+}
+
+.tool-bar .button:pressed {
+    -fx-background-color: #d2e1fc;
+}
+
+.tool-bar .button:focused {
+    -fx-background-color: #e8f0fe;
+}
+
+.tool-bar .separator {
+    -fx-padding: 2 3;
+}
+
+.tool-bar .separator .line {
+    -fx-border-color: transparent #e2e6ec transparent transparent;
+}
+
+.icon {
+    -fx-fill: #2563eb;
+}
+
+.tool-bar .icon {
+    -fx-scale-x: 1.25;
+    -fx-scale-y: 1.25;
+}
+
+.tool-bar .icon-box {
+    -fx-min-width: 22;
+    -fx-min-height: 22;
+    -fx-max-height: 22;
+}
+
+.icon-danger {
+    -fx-fill: #dc2626;
+}
+
+/* ---- вкладки ---- */
+.tab-pane > .tab-header-area {
+    -fx-padding: 0 8;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: -app-border, #ffffff;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 7 16;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: #2563eb, #ffffff;
+    -fx-background-insets: 0, 0 0 2 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -app-muted;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: #1f2933;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+/* ---- дерево, таблиці, списки ---- */
+.main .split-pane {
+    -fx-background-color: #ffffff;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: -app-border;
+    -fx-padding: 0 0.5 0 0.5;
+}
+
+.main .tree-view,
+.main .table-view {
+    -fx-background-color: #ffffff;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.table-view {
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-view .column-header-background,
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: #f3f5f8;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-border-color: transparent #e2e6ec -app-border transparent;
+    -fx-size: 30;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -app-muted;
+    -fx-padding: 0 8;
+}
+
+.table-row-cell,
+.tree-cell,
+.list-cell {
+    -fx-cell-size: 28;
+}
+
+.table-view .table-cell {
+    -fx-alignment: CENTER-LEFT;
+    -fx-padding: 0 8;
+}
+
+.table-view .table-cell.number,
 .table-column.number {
     -fx-alignment: CENTER-RIGHT;
-}
-
-.placeholder {
-    -fx-text-fill: derive(-fx-text-base-color, 45%);
-    -fx-font-size: 14px;
 }
 
 .table-row-cell.folder-row .text {
     -fx-font-weight: bold;
 }
 
+.placeholder {
+    -fx-text-fill: derive(-fx-text-base-color, 45%);
+    -fx-font-size: 15px;
+}
+
 .drop-target {
-    -fx-border-color: #3c7fb1;
+    -fx-border-color: #2563eb;
     -fx-border-width: 2;
     -fx-border-style: dashed;
 }
 
+/* ---- рядок стану ---- */
+.status-bar {
+    -fx-background-color: -app-border, #eef2f7;
+    -fx-background-insets: 0, 1 0 0 0;
+}
+
+.status-bar .label {
+    -fx-text-fill: -app-muted;
+}
+
+/* ---- кнопки, поля, діалоги ---- */
+.button,
+.toggle-button {
+    -fx-background-radius: 6, 6, 5, 4;
+    -fx-padding: 5 14;
+}
+
+.button:default {
+    -fx-text-fill: #ffffff;
+}
+
+.text-field,
+.password-field,
+.text-area,
+.combo-box-base,
+.spinner {
+    -fx-background-radius: 5, 4;
+}
+
+.section-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2933;
+}
+
+.dialog-pane {
+    -fx-background-color: #ffffff;
+}
+
+.dialog-pane > .content {
+    -fx-padding: 14 16 8 16;
+}
+
+.dialog-pane:header > .header-panel {
+    -fx-background-color: -app-border, #f3f5f8;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 12 16;
+}
+
+.dialog-pane > .button-bar > .container {
+    -fx-padding: 6 16 14 16;
+}
+
+.dialog-grid {
+    -fx-hgap: 10;
+    -fx-vgap: 8;
+}
+
 .result-ok {
-    -fx-text-fill: #2e7d32;
+    -fx-text-fill: #15803d;
     -fx-font-weight: bold;
 }
 
@@ -37,7 +250,6 @@
     -fx-font-weight: bold;
 }
 
-.dialog-grid {
-    -fx-hgap: 10;
-    -fx-vgap: 8;
+.main .tab-pane > .tab-content-area {
+    -fx-background-color: #ffffff;
 }

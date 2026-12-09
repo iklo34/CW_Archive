@@ -47,6 +47,9 @@ public final class Alerts {
         alert.setTitle(title);
         alert.setHeaderText(header);
         alert.setResizable(true);
+        if (owner != null && owner.getScene() != null) {
+            alert.getDialogPane().getStylesheets().addAll(owner.getScene().getStylesheets());
+        }
         return alert;
     }
 }

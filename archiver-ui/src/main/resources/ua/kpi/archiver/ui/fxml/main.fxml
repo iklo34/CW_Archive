@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ua.kpi.archiver.ui.controller.MainController" styleClass="main">
@@ -27,32 +28,41 @@
             </MenuBar>
             <ToolBar>
                 <Button fx:id="createButton" text="Створити" onAction="#onCreate">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M2 3h7v2H4v8h8V9h2v6H2z M12 1h2v2h2v2h-2v2h-2V5h-2V3h2z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Створити новий архів з файлів і папок (Ctrl+N)"/></tooltip>
                 </Button>
                 <Button fx:id="openButton" text="Відкрити" onAction="#onOpen">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M1 3h5l2 2h7v9H1z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Відкрити архів .zip, .tar.gz, .rar або .ace (Ctrl+O)"/></tooltip>
                 </Button>
                 <Separator/>
                 <Button fx:id="addButton" text="Додати" onAction="#onAdd">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M7 2h2v5h5v2H9v5H7V9H2V7h5z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Додати файли або папки у відкриту папку архіву"/></tooltip>
                 </Button>
                 <Button fx:id="deleteButton" text="Видалити" onAction="#onDelete">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon icon-danger" content="M5 1h6v2h4v2H1V3h4z M3 6h10l-1 9H4z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Видалити вибрані записи з архіву (Delete)"/></tooltip>
                 </Button>
                 <Button fx:id="extractButton" text="Розпакувати" onAction="#onExtract">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M7 1h2v7l2.6-2.6L13 6.8l-5 5-5-5 1.4-1.4L7 8z M1 13h14v2H1z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Розпакувати вибрані записи або весь архів"/></tooltip>
                 </Button>
                 <Separator/>
                 <Button fx:id="testButton" text="Тестувати" onAction="#onTest">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M6 12.6 1.4 8 2.8 6.6 6 9.8l7.2-7.2L14.6 4z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Перевірити архів на пошкодження"/></tooltip>
                 </Button>
                 <Button fx:id="checksumButton" text="Контрольна сума" onAction="#onChecksum">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" fillRule="EVEN_ODD" content="M5.5 1h2l-.6 4h3l.6-4h2l-.6 4H15v2h-2.4l-.4 3H14v2h-2.1l-.6 4h-2l.6-4h-3l-.6 4h-2l.6-4H2v-2h2.6l.4-3H3V5h2.3z M7 7l-.4 3h3l.4-3z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Обчислити CRC-32, MD5 або SHA-256 і порівняти з еталоном"/></tooltip>
                 </Button>
                 <Button fx:id="splitButton" text="Розбити" onAction="#onSplit">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M2 1h12v5H2z M2 10h12v5H2z M1 7.25h3v1.5H1z M6 7.25h4v1.5H6z M12 7.25h3v1.5h-3z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Розбити архів на частини заданого розміру"/></tooltip>
                 </Button>
                 <Button fx:id="shareButton" text="Поділитися" onAction="#onShare">
+                    <graphic><StackPane styleClass="icon-box"><SVGPath styleClass="icon" content="M12 1a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z M4 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z M12 10a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z M5.5 7.2l5.2-3 .8 1.3-5.2 3z M6.3 7.5l5.2 3-.8 1.3-5.2-3z"/></StackPane></graphic>
                     <tooltip><Tooltip text="Надати архів у спільний доступ вузлам локальної мережі"/></tooltip>
                 </Button>
             </ToolBar>
@@ -64,12 +74,13 @@
                 <SplitPane dividerPositions="0.25">
                     <TreeView fx:id="folderTree" minWidth="160"/>
                     <TableView fx:id="entryTable">
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS"/></columnResizePolicy>
                         <columns>
-                            <TableColumn fx:id="nameColumn" text="Ім'я" prefWidth="320"/>
-                            <TableColumn fx:id="sizeColumn" text="Розмір" prefWidth="100" styleClass="number"/>
-                            <TableColumn fx:id="packedColumn" text="Стиснутий розмір" prefWidth="130" styleClass="number"/>
+                            <TableColumn fx:id="nameColumn" text="Ім'я" prefWidth="220"/>
+                            <TableColumn fx:id="sizeColumn" text="Розмір" prefWidth="90" styleClass="number"/>
+                            <TableColumn fx:id="packedColumn" text="Стиснутий розмір" prefWidth="120" styleClass="number"/>
                             <TableColumn fx:id="modifiedColumn" text="Змінено" prefWidth="140"/>
-                            <TableColumn fx:id="crcColumn" text="CRC-32" prefWidth="100"/>
+                            <TableColumn fx:id="crcColumn" text="CRC-32" prefWidth="90"/>
                         </columns>
                         <placeholder>
                             <Label fx:id="placeholder" styleClass="placeholder"

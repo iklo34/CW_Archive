@@ -10,14 +10,14 @@
     <Label fx:id="nodeLabel" text="Мережу не запущено"/>
     <SplitPane dividerPositions="0.3" VBox.vgrow="ALWAYS">
         <VBox spacing="6">
-            <Label text="Вузли в локальній мережі"/>
+            <Label text="Вузли в локальній мережі" styleClass="section-title"/>
             <ListView fx:id="peerList" VBox.vgrow="ALWAYS">
                 <placeholder><Label text="Вузлів поки не знайдено"/></placeholder>
             </ListView>
         </VBox>
         <VBox spacing="6">
             <HBox spacing="6" alignment="CENTER_LEFT">
-                <Label fx:id="remoteLabel" text="Виберіть вузол"/>
+                <Label fx:id="remoteLabel" text="Виберіть вузол" styleClass="section-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="refreshButton" text="Оновити" onAction="#onRefresh">
                     <tooltip><Tooltip text="Ще раз запитати список архівів вузла"/></tooltip>
@@ -27,6 +27,7 @@
                 </Button>
             </HBox>
             <TableView fx:id="remoteTable" VBox.vgrow="ALWAYS">
+                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS"/></columnResizePolicy>
                 <columns>
                     <TableColumn fx:id="remoteNameColumn" text="Ім'я" prefWidth="240"/>
                     <TableColumn fx:id="remoteSizeColumn" text="Розмір" prefWidth="100"/>
@@ -37,7 +38,7 @@
         </VBox>
     </SplitPane>
     <HBox spacing="6" alignment="CENTER_LEFT">
-        <Label text="Мої спільні архіви"/>
+        <Label text="Мої спільні архіви" styleClass="section-title"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="unshareButton" text="Закрити доступ" onAction="#onUnshare">
             <tooltip><Tooltip text="Прибрати вибраний архів зі спільного доступу"/></tooltip>
