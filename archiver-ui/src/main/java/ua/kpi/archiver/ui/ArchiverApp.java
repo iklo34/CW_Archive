@@ -5,7 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
+import ua.kpi.archiver.core.service.ArchiveManagerFacade;
 import ua.kpi.archiver.ui.controller.MainController;
 import ua.kpi.archiver.ui.controller.NetworkController;
 

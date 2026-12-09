@@ -1,6 +1,6 @@
 package ua.kpi.archiver.core.model;
 
-import ua.kpi.archiver.core.visitor.ArchiveVisitor;
+import ua.kpi.archiver.core.content.ArchiveVisitor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;

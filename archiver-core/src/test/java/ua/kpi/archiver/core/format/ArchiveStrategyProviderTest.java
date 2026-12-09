@@ -1,7 +1,7 @@
 package ua.kpi.archiver.core.format;
 
 import org.junit.jupiter.api.Test;
-import ua.kpi.archiver.core.adapter.ToolPaths;
+import ua.kpi.archiver.core.engine.ToolPaths;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.security.PasswordVault;
 

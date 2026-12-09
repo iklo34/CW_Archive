@@ -16,7 +16,7 @@ import ua.kpi.archiver.core.format.FormatCapabilities;
 import ua.kpi.archiver.core.format.MetadataChange;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.ArchiveEntry;
-import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
+import ua.kpi.archiver.core.content.SizeStatisticsVisitor;
 import ua.kpi.archiver.ui.DialogSupport;
 import ua.kpi.archiver.ui.Formats;
 

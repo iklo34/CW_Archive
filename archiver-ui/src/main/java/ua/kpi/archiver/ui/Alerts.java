@@ -3,7 +3,7 @@ package ua.kpi.archiver.ui;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.stage.Window;
-import ua.kpi.archiver.core.facade.OperationJournal;
+import ua.kpi.archiver.core.service.OperationJournal;
 
 /** Стандартні повідомлення користувачу українською мовою. */
 public final class Alerts {

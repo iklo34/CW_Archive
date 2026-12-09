@@ -1,7 +1,7 @@
 package ua.kpi.archiver.core.format;
 
-import ua.kpi.archiver.core.adapter.ArchiveEngine;
-import ua.kpi.archiver.core.adapter.CommonsCompressTarGzAdapter;
+import ua.kpi.archiver.core.engine.ArchiveEngine;
+import ua.kpi.archiver.core.engine.CommonsCompressTarGzAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 
 /** Стратегія формату .tar.gz: зміна архіву через перепакування, коментарів немає. */

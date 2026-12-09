@@ -1,7 +1,7 @@
 package ua.kpi.archiver.p2p;
 
-import ua.kpi.archiver.core.facade.AppSettings;
-import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
+import ua.kpi.archiver.core.service.AppSettings;
+import ua.kpi.archiver.core.service.ArchiveManagerFacade;
 import ua.kpi.archiver.core.model.Peer;
 import ua.kpi.archiver.core.model.RemoteArchive;
 import ua.kpi.archiver.p2p.client.PeerClient;
@@ -23,7 +23,7 @@ import java.util.logging.Logger;
 
 /**
  * Вузол P2P-мережі: одночасно сервер (віддає спільні архіви) і клієнт (завантажує чужі),
- * плюс служба виявлення. Підключає клієнт до фасаду як {@link ua.kpi.archiver.core.facade.PeerTransport}.
+ * плюс служба виявлення. Підключає клієнт до фасаду як {@link ua.kpi.archiver.core.service.PeerTransport}.
  */
 public final class PeerNode implements Closeable {
 

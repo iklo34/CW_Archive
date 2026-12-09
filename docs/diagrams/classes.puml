@@ -3,7 +3,7 @@ title Архіватор: діаграма класів
 hide empty members
 skinparam linetype ortho
 
-package "core.facade" {
+package "core.service" {
   class ArchiveManagerFacade <<Facade>> {
     +createArchive(...): Archive
     +open(path): Archive
@@ -54,7 +54,7 @@ package "core.format" {
   class FormatCapabilities
 }
 
-package "core.adapter" {
+package "core.engine" {
   interface ArchiveEngine <<Adapter>>
   class CommonsCompressZipAdapter
   class CommonsCompressTarGzAdapter
@@ -88,7 +88,7 @@ package "core.model" {
   class Peer
 }
 
-package "core.visitor" {
+package "core.content" {
   interface ArchiveVisitor <<Visitor>> {
     +visitFile(FileEntry)
     +visitFolder(FolderEntry)

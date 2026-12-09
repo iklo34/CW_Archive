@@ -23,7 +23,7 @@ import javafx.scene.input.TransferMode;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
-import ua.kpi.archiver.core.adapter.CreateOptions;
+import ua.kpi.archiver.core.engine.CreateOptions;
 import ua.kpi.archiver.core.format.FormatCapabilities;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.ui.DialogSupport;

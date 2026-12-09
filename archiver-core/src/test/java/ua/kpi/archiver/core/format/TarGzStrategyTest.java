@@ -6,14 +6,14 @@ import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import ua.kpi.archiver.core.adapter.CreateOptions;
+import ua.kpi.archiver.core.engine.CreateOptions;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.ArchiveEntry;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.model.FileEntry;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
-import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
+import ua.kpi.archiver.core.content.SizeStatisticsVisitor;
 
 import java.io.IOException;
 import java.io.OutputStream;

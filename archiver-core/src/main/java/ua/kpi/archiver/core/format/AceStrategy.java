@@ -1,6 +1,6 @@
 package ua.kpi.archiver.core.format;
 
-import ua.kpi.archiver.core.adapter.UnaceCliAdapter;
+import ua.kpi.archiver.core.engine.UnaceCliAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 
 /**

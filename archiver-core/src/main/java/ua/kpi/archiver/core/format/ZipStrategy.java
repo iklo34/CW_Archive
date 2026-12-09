@@ -1,7 +1,7 @@
 package ua.kpi.archiver.core.format;
 
-import ua.kpi.archiver.core.adapter.ArchiveEngine;
-import ua.kpi.archiver.core.adapter.CommonsCompressZipAdapter;
+import ua.kpi.archiver.core.engine.ArchiveEngine;
+import ua.kpi.archiver.core.engine.CommonsCompressZipAdapter;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.security.PasswordVault;
 

@@ -6,9 +6,9 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
-import ua.kpi.archiver.core.adapter.ToolPaths;
-import ua.kpi.archiver.core.facade.AppSettings;
-import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
+import ua.kpi.archiver.core.engine.ToolPaths;
+import ua.kpi.archiver.core.service.AppSettings;
+import ua.kpi.archiver.core.service.ArchiveManagerFacade;
 
 import java.io.File;
 import java.nio.file.Files;

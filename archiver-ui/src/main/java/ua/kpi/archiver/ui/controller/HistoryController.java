@@ -4,7 +4,7 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.fxml.FXML;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import ua.kpi.archiver.core.facade.ArchiveManagerFacade;
+import ua.kpi.archiver.core.service.ArchiveManagerFacade;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.model.Direction;
 import ua.kpi.archiver.core.model.OperationLog;

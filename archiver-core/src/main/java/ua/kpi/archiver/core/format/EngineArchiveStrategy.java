@@ -1,7 +1,7 @@
 package ua.kpi.archiver.core.format;
 
-import ua.kpi.archiver.core.adapter.ArchiveEngine;
-import ua.kpi.archiver.core.adapter.CreateOptions;
+import ua.kpi.archiver.core.engine.ArchiveEngine;
+import ua.kpi.archiver.core.engine.CreateOptions;
 import ua.kpi.archiver.core.model.Archive;
 import ua.kpi.archiver.core.checksum.ChecksumStrategy;
 import ua.kpi.archiver.core.checksum.Sha256Strategy;
@@ -13,10 +13,10 @@ import ua.kpi.archiver.core.model.TestStatus;
 import ua.kpi.archiver.core.progress.CancellationToken;
 import ua.kpi.archiver.core.progress.ProgressListener;
 import ua.kpi.archiver.core.security.PasswordRequiredException;
-import ua.kpi.archiver.core.visitor.EntryVerifier;
-import ua.kpi.archiver.core.visitor.MetadataEditVisitor;
-import ua.kpi.archiver.core.visitor.SizeStatisticsVisitor;
-import ua.kpi.archiver.core.visitor.TestVisitor;
+import ua.kpi.archiver.core.content.EntryVerifier;
+import ua.kpi.archiver.core.content.MetadataEditVisitor;
+import ua.kpi.archiver.core.content.SizeStatisticsVisitor;
+import ua.kpi.archiver.core.content.TestVisitor;
 
 import java.io.IOException;
 import java.nio.file.Files;

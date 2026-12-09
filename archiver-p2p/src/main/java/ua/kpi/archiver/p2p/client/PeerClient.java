@@ -1,6 +1,6 @@
 package ua.kpi.archiver.p2p.client;
 
-import ua.kpi.archiver.core.facade.PeerTransport;
+import ua.kpi.archiver.core.service.PeerTransport;
 import ua.kpi.archiver.core.model.Peer;
 import ua.kpi.archiver.core.model.RemoteArchive;
 import ua.kpi.archiver.core.progress.CancellationToken;

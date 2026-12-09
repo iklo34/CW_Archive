@@ -1,8 +1,8 @@
 package ua.kpi.archiver.core.format;
 
-import ua.kpi.archiver.core.adapter.ProcessRunner;
-import ua.kpi.archiver.core.adapter.RarCliAdapter;
-import ua.kpi.archiver.core.adapter.ToolPaths;
+import ua.kpi.archiver.core.engine.ProcessRunner;
+import ua.kpi.archiver.core.engine.RarCliAdapter;
+import ua.kpi.archiver.core.engine.ToolPaths;
 import ua.kpi.archiver.core.model.ArchiveFormat;
 import ua.kpi.archiver.core.security.PasswordVault;
 
